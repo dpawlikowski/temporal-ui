@@ -1,4 +1,6 @@
 export { useDatePicker } from './hooks/useDatePicker'
+export { useCalendarKeyboard } from './hooks/useCalendarKeyboard'
+export type { CalendarKeyboardOptions, CalendarKeyboardReturn } from './hooks/useCalendarKeyboard'
 export { useTimePicker } from './hooks/useTimePicker'
 export { useTimeZonePicker } from './hooks/useTimeZonePicker'
 export { useDateRangePicker } from './hooks/useDateRangePicker'

@@ -1,3 +1,4 @@
+import type React from 'react'
 import type { Temporal } from '@js-temporal/polyfill'
 
 // ─── useDatePicker ────────────────────────────────────────────────────────────
@@ -29,6 +30,23 @@ export interface UseDatePickerReturn {
   isToday: (date: Temporal.PlainDate) => boolean
   isOutsideMonth: (date: Temporal.PlainDate) => boolean
   isDisabled: (date: Temporal.PlainDate) => boolean
+  // Keyboard navigation
+  focused: Temporal.PlainDate
+  isFocused: (date: Temporal.PlainDate) => boolean
+  getGridProps: () => {
+    role: 'grid'
+    'aria-label': string
+    onKeyDown: (e: React.KeyboardEvent) => void
+    tabIndex: number
+  }
+  getDayProps: (date: Temporal.PlainDate) => {
+    id: string
+    role: 'gridcell'
+    tabIndex: number
+    'aria-selected': boolean
+    'aria-disabled': boolean
+    onClick: () => void
+  }
 }
 
 // ─── useTimePicker ────────────────────────────────────────────────────────────

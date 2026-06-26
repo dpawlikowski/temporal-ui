@@ -19,11 +19,13 @@ export function DatePickerExample({ value, onChange, min, max, disabled, locale 
     month,
     goToPrevMonth,
     goToNextMonth,
-    select,
     isSelected,
+    isFocused,
     isToday,
     isOutsideMonth,
     isDisabled,
+    getGridProps,
+    getDayProps,
   } = useDatePicker({ value, onChange, min, max, disabled, locale })
 
   // PlainYearMonth.toLocaleString fails when locale calendar differs from iso8601
@@ -38,30 +40,32 @@ export function DatePickerExample({ value, onChange, min, max, disabled, locale 
         <button style={styles.navBtn} onClick={goToNextMonth} aria-label="Next month">›</button>
       </div>
 
-      <div style={styles.grid}>
+      {/* getGridProps wires up keyboard navigation (arrows, Enter, Escape, Page Up/Down) */}
+      <div {...getGridProps()} style={styles.grid}>
         {DAY_NAMES.map((d) => (
-          <div key={d} style={styles.dayName}>{d}</div>
+          <div key={d} role="columnheader" style={styles.dayName}>{d}</div>
         ))}
         {weeks.flat().map((date, i) => {
           const outside = isOutsideMonth(date)
           const today = isToday(date)
-          const selected = isSelected(date)
-          const disabled = isDisabled(date)
+          const sel = isSelected(date)
+          const focused = isFocused(date)
+          const dis = isDisabled(date)
 
           return (
             <button
               key={i}
-              disabled={disabled}
-              onClick={() => select(date)}
-              aria-label={date.toString()}
-              aria-pressed={selected}
+              {...getDayProps(date)}
+              aria-label={date.toLocaleString(locale, { dateStyle: 'long' })}
+              aria-pressed={sel}
               aria-current={today ? 'date' : undefined}
               style={{
                 ...styles.day,
                 ...(outside ? styles.dayOutside : {}),
-                ...(today && !selected ? styles.dayToday : {}),
-                ...(selected ? styles.daySelected : {}),
-                ...(disabled ? styles.dayDisabled : {}),
+                ...(today && !sel ? styles.dayToday : {}),
+                ...(sel ? styles.daySelected : {}),
+                ...(focused && !sel ? styles.dayFocused : {}),
+                ...(dis ? styles.dayDisabled : {}),
               }}
             >
               {date.day}
@@ -111,6 +115,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'grid',
     gridTemplateColumns: 'repeat(7, 1fr)',
     gap: 2,
+    outline: 'none',
   },
   dayName: {
     textAlign: 'center',
@@ -134,21 +139,9 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 13,
     transition: 'background 120ms, color 120ms',
   },
-  dayOutside: {
-    color: '#cbd5e0',
-  },
-  dayToday: {
-    background: '#ebf8ff',
-    color: '#2b6cb0',
-    fontWeight: 700,
-  },
-  daySelected: {
-    background: '#4299e1',
-    color: '#fff',
-    fontWeight: 700,
-  },
-  dayDisabled: {
-    opacity: 0.35,
-    cursor: 'not-allowed',
-  },
+  dayOutside: { color: '#cbd5e0' },
+  dayToday: { background: '#ebf8ff', color: '#2b6cb0', fontWeight: 700 },
+  daySelected: { background: '#4299e1', color: '#fff', fontWeight: 700 },
+  dayFocused: { outline: '2px solid #4299e1', outlineOffset: 1 },
+  dayDisabled: { opacity: 0.35, cursor: 'not-allowed' },
 }

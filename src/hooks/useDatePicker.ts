@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { buildWeekGrid, isSameDay, isDateDisabled } from '../utils/calendar'
+import { useCalendarKeyboard } from './useCalendarKeyboard'
 import type { UseDatePickerOptions, UseDatePickerReturn } from '../types'
 
 export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePickerReturn {
@@ -29,6 +30,7 @@ export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePicker
     [],
   )
   const [month, setMonth] = useState<Temporal.PlainYearMonth>(initialMonth)
+  const [focused, setFocused] = useState<Temporal.PlainDate>(selected ?? today)
 
   const weeks = useMemo(() => buildWeekGrid(month, locale), [month, locale])
 
@@ -41,6 +43,25 @@ export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePicker
     [isControlled, disabled, min, max, onChange],
   )
 
+  const handleFocusChange = useCallback(
+    (date: Temporal.PlainDate) => {
+      setFocused(date)
+      // Auto-navigate month when focus moves outside current view
+      const ym = date.toPlainYearMonth()
+      setMonth((m) => (Temporal.PlainYearMonth.compare(ym, m) !== 0 ? ym : m))
+    },
+    [],
+  )
+
+  const keyboard = useCalendarKeyboard({
+    focused,
+    onFocusChange: handleFocusChange,
+    onSelect: select,
+    min,
+    max,
+    disabled,
+  })
+
   const goToMonth = useCallback((m: Temporal.PlainYearMonth) => setMonth(m), [])
   const goToPrevMonth = useCallback(() => setMonth((m) => m.subtract({ months: 1 })), [])
   const goToNextMonth = useCallback(() => setMonth((m) => m.add({ months: 1 })), [])
@@ -48,6 +69,11 @@ export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePicker
   const isSelected = useCallback(
     (date: Temporal.PlainDate) => !!selected && isSameDay(date, selected),
     [selected],
+  )
+
+  const isFocused = useCallback(
+    (date: Temporal.PlainDate) => isSameDay(date, focused),
+    [focused],
   )
 
   const isToday = useCallback(
@@ -73,10 +99,14 @@ export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePicker
     goToPrevMonth,
     goToNextMonth,
     selected,
+    focused,
     select,
     isSelected,
+    isFocused,
     isToday,
     isOutsideMonth,
     isDisabled,
+    getGridProps: keyboard.getGridProps,
+    getDayProps: keyboard.getDayProps,
   }
 }
