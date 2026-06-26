@@ -1,0 +1,113 @@
+import type { Temporal } from '@js-temporal/polyfill'
+
+// ─── useDatePicker ────────────────────────────────────────────────────────────
+
+export interface UseDatePickerOptions {
+  value?: Temporal.PlainDate | null
+  defaultValue?: Temporal.PlainDate
+  onChange?: (date: Temporal.PlainDate) => void
+  min?: Temporal.PlainDate
+  max?: Temporal.PlainDate
+  disabled?: Temporal.PlainDate[] | ((date: Temporal.PlainDate) => boolean)
+  locale?: string
+  /** Override "today" — useful in tests */
+  now?: Temporal.PlainDate
+}
+
+export interface UseDatePickerReturn {
+  // Grid
+  weeks: Temporal.PlainDate[][]
+  month: Temporal.PlainYearMonth
+  // Navigation
+  goToMonth: (month: Temporal.PlainYearMonth) => void
+  goToPrevMonth: () => void
+  goToNextMonth: () => void
+  // Selection
+  selected: Temporal.PlainDate | null
+  select: (date: Temporal.PlainDate) => void
+  isSelected: (date: Temporal.PlainDate) => boolean
+  isToday: (date: Temporal.PlainDate) => boolean
+  isOutsideMonth: (date: Temporal.PlainDate) => boolean
+  isDisabled: (date: Temporal.PlainDate) => boolean
+}
+
+// ─── useTimePicker ────────────────────────────────────────────────────────────
+
+export interface UseTimePickerOptions {
+  value?: Temporal.PlainTime | null
+  defaultValue?: Temporal.PlainTime
+  onChange?: (time: Temporal.PlainTime) => void
+  /** Minute step, default 1 */
+  minuteStep?: number
+  /** Hour step, default 1 */
+  hourStep?: number
+  /** 12 or 24, default 24 */
+  hourCycle?: 12 | 24
+}
+
+export interface UseTimePickerReturn {
+  selected: Temporal.PlainTime | null
+  select: (time: Temporal.PlainTime) => void
+  hours: number[]
+  minutes: number[]
+  setHour: (hour: number) => void
+  setMinute: (minute: number) => void
+  setSecond: (second: number) => void
+  increment: (unit: 'hour' | 'minute' | 'second', by?: number) => void
+  decrement: (unit: 'hour' | 'minute' | 'second', by?: number) => void
+}
+
+// ─── useTimeZonePicker ────────────────────────────────────────────────────────
+
+export interface UseTimeZonePickerOptions {
+  value?: string | null
+  defaultValue?: string
+  onChange?: (tz: string) => void
+  /** Filter available zones — defaults to all IANA zones */
+  filter?: (tz: string) => boolean
+  /** Source ZonedDateTime to convert when zone changes */
+  sourceDateTime?: Temporal.ZonedDateTime
+}
+
+export interface UseTimeZonePickerReturn {
+  zones: string[]
+  selected: string | null
+  select: (tz: string) => void
+  currentDateTime: Temporal.ZonedDateTime | null
+  convert: (zdt: Temporal.ZonedDateTime) => Temporal.ZonedDateTime
+}
+
+// ─── useDateRangePicker ───────────────────────────────────────────────────────
+
+export type DateRange = {
+  start: Temporal.PlainDate | null
+  end: Temporal.PlainDate | null
+}
+
+export interface UseDateRangePickerOptions {
+  value?: DateRange
+  defaultValue?: DateRange
+  onChange?: (range: DateRange) => void
+  min?: Temporal.PlainDate
+  max?: Temporal.PlainDate
+  disabled?: Temporal.PlainDate[] | ((date: Temporal.PlainDate) => boolean)
+  locale?: string
+  now?: Temporal.PlainDate
+}
+
+export interface UseDateRangePickerReturn {
+  weeks: Temporal.PlainDate[][]
+  month: Temporal.PlainYearMonth
+  goToMonth: (month: Temporal.PlainYearMonth) => void
+  goToPrevMonth: () => void
+  goToNextMonth: () => void
+  range: DateRange
+  select: (date: Temporal.PlainDate) => void
+  isSelected: (date: Temporal.PlainDate) => boolean
+  isRangeStart: (date: Temporal.PlainDate) => boolean
+  isRangeEnd: (date: Temporal.PlainDate) => boolean
+  isInRange: (date: Temporal.PlainDate) => boolean
+  isToday: (date: Temporal.PlainDate) => boolean
+  isOutsideMonth: (date: Temporal.PlainDate) => boolean
+  isDisabled: (date: Temporal.PlainDate) => boolean
+}

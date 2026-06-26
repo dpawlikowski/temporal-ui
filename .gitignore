@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.storybook-static/
+storybook-static/
+coverage/
+*.log
+debug-storybook.log
+.DS_Store
