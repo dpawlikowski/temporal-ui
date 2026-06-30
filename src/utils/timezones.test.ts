@@ -53,7 +53,6 @@ describe('getUTCOffset', () => {
 
 describe('formatTimeZoneLabel', () => {
   it('replaces underscores with spaces', () => {
-    const instant = Temporal.Instant.from('2024-01-15T12:00:00Z')
     // We test the label format, not the exact offset (DST-dependent)
     const label = formatTimeZoneLabel('America/New_York')
     expect(label).toMatch(/America\/New York/)

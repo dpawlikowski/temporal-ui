@@ -1,4 +1,5 @@
-import { useCallback, useRef } from 'react'
+import type React from 'react'
+import { useCallback } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { isDateDisabled } from '../utils/calendar'
 
@@ -55,7 +56,6 @@ function findNextEnabled(
 
 export function useCalendarKeyboard(opts: CalendarKeyboardOptions): CalendarKeyboardReturn {
   const { focused, onFocusChange, onSelect, onEscape, min, max, disabled } = opts
-  const containerRef = useRef<HTMLElement | null>(null)
 
   const move = useCallback(
     (delta: Temporal.DurationLike) => {

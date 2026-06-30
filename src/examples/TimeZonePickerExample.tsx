@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { useTimeZonePicker } from '../hooks/useTimeZonePicker'
-import { formatTimeZoneLabel } from '../utils/timezones'
 
 interface Props {
   sourceDateTime?: Temporal.ZonedDateTime

@@ -34,8 +34,13 @@
     "react"
   ],
   "license": "MIT",
-  "dependencies": {
-    "@js-temporal/polyfill": "^0.5.1"
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dpawlikowski/temporal-ui.git"
+  },
+  "homepage": "https://github.com/dpawlikowski/temporal-ui#readme",
+  "bugs": {
+    "url": "https://github.com/dpawlikowski/temporal-ui/issues"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^5.2.1",
@@ -54,6 +59,7 @@
     "@vitest/browser-playwright": "4.1.9",
     "@vitest/coverage-v8": "^4.1.9",
     "eslint": "^10.5.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-storybook": "^10.4.6",
     "jsdom": "^29.1.1",
     "playwright": "^1.61.1",
@@ -66,6 +72,12 @@
     "vitest": "^4.1.9"
   },
   "peerDependencies": {
+    "@js-temporal/polyfill": ">=0.5.1",
     "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "@js-temporal/polyfill": {
+      "optional": true
+    }
   }
 }

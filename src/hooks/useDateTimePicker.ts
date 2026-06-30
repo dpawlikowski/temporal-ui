@@ -1,35 +1,9 @@
 import { useState, useCallback, useMemo } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { buildWeekGrid, isSameDay, isDateDisabled } from '../utils/calendar'
-import type { UseDatePickerOptions } from '../types'
+import type { UseDateTimePickerOptions, UseDateTimePickerReturn } from '../types'
 
-export interface UseDateTimePickerOptions extends Omit<UseDatePickerOptions, 'value' | 'defaultValue' | 'onChange'> {
-  value?: Temporal.PlainDateTime | null
-  defaultValue?: Temporal.PlainDateTime
-  onChange?: (dt: Temporal.PlainDateTime) => void
-  minuteStep?: number
-}
-
-export interface UseDateTimePickerReturn {
-  // Date part
-  weeks: Temporal.PlainDate[][]
-  month: Temporal.PlainYearMonth
-  goToMonth: (month: Temporal.PlainYearMonth) => void
-  goToPrevMonth: () => void
-  goToNextMonth: () => void
-  isSelected: (date: Temporal.PlainDate) => boolean
-  isToday: (date: Temporal.PlainDate) => boolean
-  isOutsideMonth: (date: Temporal.PlainDate) => boolean
-  isDisabled: (date: Temporal.PlainDate) => boolean
-  selectDate: (date: Temporal.PlainDate) => void
-  // Time part
-  setHour: (hour: number) => void
-  setMinute: (minute: number) => void
-  setSecond: (second: number) => void
-  // Combined
-  selected: Temporal.PlainDateTime | null
-  select: (dt: Temporal.PlainDateTime) => void
-}
+export type { UseDateTimePickerOptions, UseDateTimePickerReturn }
 
 export function useDateTimePicker(options: UseDateTimePickerOptions = {}): UseDateTimePickerReturn {
   const {

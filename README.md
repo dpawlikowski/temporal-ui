@@ -19,11 +19,11 @@ Headless date/time picker hooks built entirely on the [TC39 Temporal API](https:
 
 ```bash
 npm install temporal-ui
-# peer dependency:
-npm install react
+# peer dependencies:
+npm install react @js-temporal/polyfill
 ```
 
-The Temporal polyfill is auto-loaded on demand for older browsers. On Chrome 144+ it is never fetched.
+`@js-temporal/polyfill` is a peer dependency — install it alongside `temporal-ui`. On Chrome 144+ with native Temporal support it is never loaded at runtime (the build keeps it external, not bundled).
 
 ## Quick start
 
@@ -149,6 +149,78 @@ useTimeZonePicker(options?: {
 ```
 
 Returns full `zones: string[]` (from `Intl.supportedValuesOf('timeZone')`), `select`, `convert(zdt)`, and `currentDateTime` — the `sourceDateTime` (or `Temporal.Now`) in the selected zone.
+
+---
+
+### `useCalendarKeyboard`
+
+Adds ARIA-compliant keyboard navigation to any calendar grid. Designed to compose with `useDatePicker` or `useDateRangePicker`.
+
+```ts
+useCalendarKeyboard(options: {
+  focused: Temporal.PlainDate         // currently keyboard-focused cell
+  onFocusChange: (date: Temporal.PlainDate) => void
+  onSelect: (date: Temporal.PlainDate) => void
+  onEscape?: () => void               // called on Escape key
+  min?: Temporal.PlainDate
+  max?: Temporal.PlainDate
+  disabled?: Temporal.PlainDate[] | ((date: Temporal.PlainDate) => boolean)
+}): CalendarKeyboardReturn
+```
+
+Spread the returned prop-getters onto your DOM elements:
+
+```tsx
+const { getGridProps, getDayProps, focused } = useCalendarKeyboard({
+  focused,
+  onFocusChange: setFocused,
+  onSelect: select,
+})
+
+return (
+  <div {...getGridProps()}>
+    {weeks.flat().map((date) => (
+      <button key={date.toString()} {...getDayProps(date)}>
+        {date.day}
+      </button>
+    ))}
+  </div>
+)
+```
+
+**Key bindings:**
+
+| Key | Action |
+|---|---|
+| `←` / `→` | Move focus ±1 day (skips disabled) |
+| `↑` / `↓` | Move focus ±1 week |
+| `PageUp` / `PageDown` | Move focus ±1 month |
+| `Shift+PageUp/Down` | Move focus ±1 year |
+| `Home` / `End` | Start / end of current week |
+| `Enter` / `Space` | Select focused date |
+| `Escape` | Call `onEscape` |
+
+---
+
+## Utilities
+
+The following helpers are exported for consumers building custom UIs:
+
+```ts
+import {
+  daysBetween,        // (start, end) → number of days
+  clampDate,          // (date, min?, max?) → PlainDate
+  getAllTimeZones,     // () → string[]  (cached Intl list)
+  getUTCOffset,       // (tz, instant?) → 'UTC+02:00'
+  formatTimeZoneLabel,// (tz) → 'Europe/Warsaw (UTC+02:00)'
+  buildWeekGrid,      // (month, locale?) → PlainDate[][]
+  getFirstDayOfWeek,  // (locale) → 0 (Mon)…6 (Sun)
+  isSameDay,
+  isBefore,
+  isAfter,
+  isDateDisabled,
+} from 'temporal-ui'
+```
 
 ---
 

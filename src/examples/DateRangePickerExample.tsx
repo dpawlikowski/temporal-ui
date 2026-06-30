@@ -1,5 +1,4 @@
 import React from 'react'
-import { Temporal } from '@js-temporal/polyfill'
 import { useDateRangePicker } from '../hooks/useDateRangePicker'
 import type { DateRange } from '../types'
 

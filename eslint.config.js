@@ -1,8 +1,8 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
 import storybook from "eslint-plugin-storybook";
-
 import tsPlugin from '@typescript-eslint/eslint-plugin'
 import tsParser from '@typescript-eslint/parser'
+import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [{
   files: ['src/**/*.ts', 'src/**/*.tsx'],
@@ -14,9 +14,11 @@ export default [{
   },
   plugins: {
     '@typescript-eslint': tsPlugin,
+    'react-hooks': reactHooks,
   },
   rules: {
     ...tsPlugin.configs['recommended'].rules,
+    ...reactHooks.configs.recommended.rules,
     'no-restricted-globals': ['error', { name: 'Date', message: 'Use Temporal API instead of Date.' }],
     'no-restricted-syntax': [
       'error',

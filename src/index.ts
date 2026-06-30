@@ -6,7 +6,12 @@ export { useTimeZonePicker } from './hooks/useTimeZonePicker'
 export { useDateRangePicker } from './hooks/useDateRangePicker'
 export { useDateTimePicker } from './hooks/useDateTimePicker'
 export { ensureTemporal } from './polyfill'
-export type { UseDateTimePickerOptions, UseDateTimePickerReturn } from './hooks/useDateTimePicker'
+
+// Utilities — useful for consumers building custom UIs
+export { daysBetween, clampDate } from './utils/duration'
+export { getAllTimeZones, getUTCOffset, formatTimeZoneLabel } from './utils/timezones'
+export { buildWeekGrid, getFirstDayOfWeek, isSameDay, isBefore, isAfter, isDateDisabled } from './utils/calendar'
+
 export type {
   UseDatePickerOptions,
   UseDatePickerReturn,
@@ -16,5 +21,7 @@ export type {
   UseTimeZonePickerReturn,
   UseDateRangePickerOptions,
   UseDateRangePickerReturn,
+  UseDateTimePickerOptions,
+  UseDateTimePickerReturn,
   DateRange,
 } from './types'

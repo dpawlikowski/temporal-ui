@@ -8,7 +8,7 @@ export function getAllTimeZones(): string[] {
     cachedZones = Intl.supportedValuesOf('timeZone')
   } catch {
     // Fallback for environments that don't support Intl.supportedValuesOf
-    cachedZones = ['UTC', 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'Europe/Paris', 'Asia/Tokyo']
+    cachedZones = ['Etc/UTC', 'America/New_York', 'America/Los_Angeles', 'Europe/London', 'Europe/Paris', 'Asia/Tokyo']
   }
   return cachedZones
 }

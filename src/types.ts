@@ -113,6 +113,35 @@ export interface UseDateRangePickerOptions {
   now?: Temporal.PlainDate
 }
 
+// ─── useDateTimePicker ───────────────────────────────────────────────────────
+
+export interface UseDateTimePickerOptions extends Omit<UseDatePickerOptions, 'value' | 'defaultValue' | 'onChange'> {
+  value?: import('@js-temporal/polyfill').Temporal.PlainDateTime | null
+  defaultValue?: import('@js-temporal/polyfill').Temporal.PlainDateTime
+  onChange?: (dt: import('@js-temporal/polyfill').Temporal.PlainDateTime) => void
+  minuteStep?: number
+}
+
+export interface UseDateTimePickerReturn {
+  weeks: import('@js-temporal/polyfill').Temporal.PlainDate[][]
+  month: import('@js-temporal/polyfill').Temporal.PlainYearMonth
+  goToMonth: (month: import('@js-temporal/polyfill').Temporal.PlainYearMonth) => void
+  goToPrevMonth: () => void
+  goToNextMonth: () => void
+  isSelected: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => boolean
+  isToday: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => boolean
+  isOutsideMonth: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => boolean
+  isDisabled: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => boolean
+  selectDate: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => void
+  setHour: (hour: number) => void
+  setMinute: (minute: number) => void
+  setSecond: (second: number) => void
+  selected: import('@js-temporal/polyfill').Temporal.PlainDateTime | null
+  select: (dt: import('@js-temporal/polyfill').Temporal.PlainDateTime) => void
+}
+
+// ─── useDateRangePicker ───────────────────────────────────────────────────────
+
 export interface UseDateRangePickerReturn {
   weeks: Temporal.PlainDate[][]
   month: Temporal.PlainYearMonth

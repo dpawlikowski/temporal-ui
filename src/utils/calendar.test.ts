@@ -1,6 +1,29 @@
 import { describe, it, expect } from 'vitest'
 import { Temporal } from '@js-temporal/polyfill'
-import { buildWeekGrid, isSameDay, isBefore, isAfter, isDateDisabled } from './calendar'
+import { buildWeekGrid, getFirstDayOfWeek, isSameDay, isBefore, isAfter, isDateDisabled } from './calendar'
+
+describe('getFirstDayOfWeek', () => {
+  it('returns 0 (Monday) for en-GB', () => {
+    expect(getFirstDayOfWeek('en-GB')).toBe(0)
+  })
+
+  it('returns 6 (Sunday) for en-US', () => {
+    // en-US week starts on Sunday; Intl maps Sunday to 7 → normalised to 6
+    const result = getFirstDayOfWeek('en-US')
+    expect(result).toBe(6)
+  })
+
+  it('returns 0 (Monday) for unknown locale (fallback)', () => {
+    expect(getFirstDayOfWeek('xx-INVALID')).toBe(0)
+  })
+
+  it('buildWeekGrid starts on Sunday for en-US locale', () => {
+    // 2024-09-01 is a Sunday — with Sunday-first locale, it should be the first cell
+    const month = Temporal.PlainYearMonth.from('2024-09')
+    const weeks = buildWeekGrid(month, 'en-US')
+    expect(weeks[0]?.[0]?.toString()).toBe('2024-09-01')
+  })
+})
 
 describe('buildWeekGrid', () => {
   it('returns 6 weeks of 7 days each', () => {
