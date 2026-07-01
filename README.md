@@ -81,11 +81,12 @@ useDatePicker(options?: {
   max?: Temporal.PlainDate
   disabled?: Temporal.PlainDate[] | ((date: Temporal.PlainDate) => boolean)
   locale?: string                          // BCP 47, e.g. 'pl-PL'
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6  // 0=Sunday…6=Saturday, overrides locale default
   now?: Temporal.PlainDate                 // override "today" (useful in tests)
 }): UseDatePickerReturn
 ```
 
-Returns a 6×7 `weeks: Temporal.PlainDate[][]` grid plus helpers: `isSelected`, `isToday`, `isOutsideMonth`, `isDisabled`, `select`, navigation.
+Returns a 6×7 `weeks: Temporal.PlainDate[][]` grid plus helpers: `isSelected`, `isToday`, `isOutsideMonth`, `isDisabled`, `select`, navigation, and built-in keyboard navigation (`focused`, `setFocused`, `isFocused`, `getGridProps`, `getDayProps` — see [`useCalendarKeyboard`](#usecalendarkeyboard)).
 
 ---
 
@@ -114,11 +115,11 @@ useDateTimePicker(options?: {
   defaultValue?: Temporal.PlainDateTime
   onChange?: (dt: Temporal.PlainDateTime) => void
   minuteStep?: number
-  // + same min/max/disabled/locale as useDatePicker
+  // + same min/max/disabled/locale/weekStartsOn as useDatePicker
 }): UseDateTimePickerReturn
 ```
 
-Combines calendar grid (`selectDate`) and time controls (`setHour`, `setMinute`, `setSecond`) into a single `Temporal.PlainDateTime` value. Preserves existing time when navigating days.
+Combines calendar grid (`selectDate`) and time controls (`setHour`, `setMinute`, `setSecond`) into a single `Temporal.PlainDateTime` value. Preserves existing time when navigating days. Also returns keyboard-navigation prop-getters (`getGridProps`, `getDayProps`, `focused`, `setFocused`, `isFocused`) for the calendar grid.
 
 ---
 
@@ -128,11 +129,15 @@ Combines calendar grid (`selectDate`) and time controls (`setHour`, `setMinute`,
 useDateRangePicker(options?: {
   value?: { start: Temporal.PlainDate | null; end: Temporal.PlainDate | null }
   onChange?: (range: DateRange) => void
-  // + min/max/disabled/locale
+  // + min/max/disabled/locale/weekStartsOn
 }): UseDateRangePickerReturn
 ```
 
 First `select(date)` call sets start, second sets end (auto-swaps if needed), third resets. Returns `isRangeStart`, `isRangeEnd`, `isInRange`.
+
+**Hover preview:** call `onDateHover(date | null)` (e.g. from `onMouseEnter`/`onMouseLeave`) while only `start` is picked, and `isInHoverPreview(date)` highlights the would-be range before the user commits to an end date — mirrors the pattern used by react-day-picker/react-aria range calendars.
+
+Also returns keyboard-navigation prop-getters (`getGridProps`, `getDayProps`, `focused`, `setFocused`, `isFocused`), matching `useDatePicker`.
 
 ---
 
@@ -165,6 +170,7 @@ useCalendarKeyboard(options: {
   min?: Temporal.PlainDate
   max?: Temporal.PlainDate
   disabled?: Temporal.PlainDate[] | ((date: Temporal.PlainDate) => boolean)
+  locale?: string                     // BCP 47, used for the grid's aria-label, default 'en-US'
 }): CalendarKeyboardReturn
 ```
 
@@ -192,13 +198,34 @@ return (
 
 | Key | Action |
 |---|---|
-| `←` / `→` | Move focus ±1 day (skips disabled) |
+| `←` / `→` | Move focus ±1 day |
 | `↑` / `↓` | Move focus ±1 week |
 | `PageUp` / `PageDown` | Move focus ±1 month |
 | `Shift+PageUp/Down` | Move focus ±1 year |
 | `Home` / `End` | Start / end of current week |
 | `Enter` / `Space` | Select focused date |
 | `Escape` | Call `onEscape` |
+
+Focus movement is clamped at `min`/`max`, but individually-`disabled` dates stay reachable — only *selecting* them is blocked (`Enter`/`Space` no-ops, click no-ops). This matches react-aria's calendar behavior: screen-reader users can still tab/arrow onto an unavailable date and hear why, instead of it silently disappearing from navigation.
+
+### Live region announcements
+
+Every calendar-grid hook (`useDatePicker`, `useDateRangePicker`, `useDateTimePicker`, `useCalendarKeyboard`) also returns:
+
+```ts
+announcement: string           // e.g. 'Friday, March 15, 2024' — full-date label of the focused day
+getLiveRegionProps: () => {    // spread onto a visually-hidden element wrapping `announcement`
+  role: 'status'
+  'aria-live': 'polite'
+  'aria-atomic': true
+}
+```
+
+Render it once per picker so screen readers announce focus moves as the user navigates:
+
+```tsx
+<div {...getLiveRegionProps()} style={srOnlyStyle}>{announcement}</div>
+```
 
 ---
 
@@ -213,7 +240,7 @@ import {
   getAllTimeZones,     // () → string[]  (cached Intl list)
   getUTCOffset,       // (tz, instant?) → 'UTC+02:00'
   formatTimeZoneLabel,// (tz) → 'Europe/Warsaw (UTC+02:00)'
-  buildWeekGrid,      // (month, locale?) → PlainDate[][]
+  buildWeekGrid,      // (month, locale?, weekStartsOn?) → PlainDate[][]
   getFirstDayOfWeek,  // (locale) → 0 (Mon)…6 (Sun)
   isSameDay,
   isBefore,

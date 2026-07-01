@@ -2,6 +2,7 @@ import type React from 'react'
 import { useCallback } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { isDateDisabled } from '../utils/calendar'
+import { clampDate } from '../utils/duration'
 
 export interface CalendarKeyboardOptions {
   focused: Temporal.PlainDate
@@ -11,6 +12,8 @@ export interface CalendarKeyboardOptions {
   min?: Temporal.PlainDate
   max?: Temporal.PlainDate
   disabled?: Temporal.PlainDate[] | ((date: Temporal.PlainDate) => boolean)
+  /** Locale used for the grid's aria-label, default 'en-US' */
+  locale?: string
 }
 
 export interface CalendarKeyboardReturn {
@@ -32,37 +35,34 @@ export interface CalendarKeyboardReturn {
   }
   /** The currently keyboard-focused date */
   focused: Temporal.PlainDate
+  /** Human-readable label for the focused date — render inside a live region so screen readers announce focus moves */
+  announcement: string
+  /** Spread onto an element wrapping `announcement` (e.g. a visually-hidden `<div>`) */
+  getLiveRegionProps: () => {
+    role: 'status'
+    'aria-live': 'polite'
+    'aria-atomic': true
+  }
 }
 
 function dateId(date: Temporal.PlainDate): string {
   return `day-${date.toString()}`
 }
 
-function findNextEnabled(
-  start: Temporal.PlainDate,
-  delta: Temporal.DurationLike,
-  disabled: CalendarKeyboardOptions['disabled'],
-  min: Temporal.PlainDate | undefined,
-  max: Temporal.PlainDate | undefined,
-  maxSteps = 365,
-): Temporal.PlainDate | null {
-  let candidate = start.add(delta)
-  for (let i = 0; i < maxSteps; i++) {
-    if (!isDateDisabled(candidate, disabled, min, max)) return candidate
-    candidate = candidate.add(delta)
-  }
-  return null
-}
-
 export function useCalendarKeyboard(opts: CalendarKeyboardOptions): CalendarKeyboardReturn {
-  const { focused, onFocusChange, onSelect, onEscape, min, max, disabled } = opts
+  const { focused, onFocusChange, onSelect, onEscape, min, max, disabled, locale = 'en-US' } = opts
 
+  // Moves focus by `delta`, clamped to min/max. Individually-disabled dates
+  // (via the `disabled` predicate/array) stay keyboard-focusable — only
+  // *selection* is blocked for them — matching react-aria's calendar behavior
+  // so screen-reader users can still discover why a date is unavailable.
   const move = useCallback(
     (delta: Temporal.DurationLike) => {
-      const next = findNextEnabled(focused, delta, disabled, min, max)
-      if (next) onFocusChange(next)
+      const candidate = focused.add(delta)
+      const clamped = clampDate(candidate, min, max)
+      if (Temporal.PlainDate.compare(clamped, focused) !== 0) onFocusChange(clamped)
     },
-    [focused, onFocusChange, disabled, min, max],
+    [focused, onFocusChange, min, max],
   )
 
   const handleKeyDown = useCallback(
@@ -121,11 +121,11 @@ export function useCalendarKeyboard(opts: CalendarKeyboardOptions): CalendarKeyb
   const getGridProps = useCallback(
     () => ({
       role: 'grid' as const,
-      'aria-label': `Calendar, ${focused.toLocaleString('en-US', { month: 'long', year: 'numeric' })}`,
+      'aria-label': `Calendar, ${focused.toLocaleString(locale, { month: 'long', year: 'numeric' })}`,
       onKeyDown: handleKeyDown,
       tabIndex: 0,
     }),
-    [handleKeyDown, focused],
+    [handleKeyDown, focused, locale],
   )
 
   const getDayProps = useCallback(
@@ -143,5 +143,16 @@ export function useCalendarKeyboard(opts: CalendarKeyboardOptions): CalendarKeyb
     [focused, disabled, min, max, onSelect, onFocusChange],
   )
 
-  return { getGridProps, getDayProps, focused }
+  const announcement = focused.toLocaleString(locale, { dateStyle: 'full' })
+
+  const getLiveRegionProps = useCallback(
+    () => ({
+      role: 'status' as const,
+      'aria-live': 'polite' as const,
+      'aria-atomic': true as const,
+    }),
+    [],
+  )
+
+  return { getGridProps, getDayProps, focused, announcement, getLiveRegionProps }
 }

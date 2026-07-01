@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { buildWeekGrid, isSameDay, isDateDisabled, isBefore, isAfter } from '../utils/calendar'
+import { useCalendarKeyboard } from './useCalendarKeyboard'
 import type { UseDateRangePickerOptions, UseDateRangePickerReturn, DateRange } from '../types'
 
 const EMPTY_RANGE: DateRange = { start: null, end: null }
@@ -14,6 +15,7 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
     max,
     disabled,
     locale = 'en-US',
+    weekStartsOn,
     now,
   } = options
 
@@ -23,14 +25,20 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
   const [internalRange, setInternalRange] = useState<DateRange>(defaultValue ?? EMPTY_RANGE)
   const range = isControlled ? (value ?? EMPTY_RANGE) : internalRange
 
+  const [hoveredDate, setHoveredDate] = useState<Temporal.PlainDate | null>(null)
+
   const initialMonth = useMemo(
     () => (range.start ?? today).toPlainYearMonth(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )
   const [month, setMonth] = useState<Temporal.PlainYearMonth>(initialMonth)
+  const [focused, setFocusedState] = useState<Temporal.PlainDate>(range.start ?? today)
 
-  const weeks = useMemo(() => buildWeekGrid(month, locale), [month, locale])
+  const weeks = useMemo(
+    () => buildWeekGrid(month, locale, weekStartsOn),
+    [month, locale, weekStartsOn],
+  )
 
   const select = useCallback(
     (date: Temporal.PlainDate) => {
@@ -61,6 +69,24 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
     [isControlled, disabled, min, max, onChange, range],
   )
 
+  const onDateHover = useCallback((date: Temporal.PlainDate | null) => setHoveredDate(date), [])
+
+  const handleFocusChange = useCallback((date: Temporal.PlainDate) => {
+    setFocusedState(date)
+    const ym = date.toPlainYearMonth()
+    setMonth((m) => (Temporal.PlainYearMonth.compare(ym, m) !== 0 ? ym : m))
+  }, [])
+
+  const keyboard = useCalendarKeyboard({
+    focused,
+    onFocusChange: handleFocusChange,
+    onSelect: select,
+    min,
+    max,
+    disabled,
+    locale,
+  })
+
   const goToMonth = useCallback((m: Temporal.PlainYearMonth) => setMonth(m), [])
   const goToPrevMonth = useCallback(() => setMonth((m) => m.subtract({ months: 1 })), [])
   const goToNextMonth = useCallback(() => setMonth((m) => m.add({ months: 1 })), [])
@@ -83,6 +109,18 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
     [range.start, range.end],
   )
 
+  // Previews the would-be range while `start` is picked but `end` isn't yet.
+  const isInHoverPreview = useCallback(
+    (date: Temporal.PlainDate) => {
+      if (!range.start || range.end || !hoveredDate) return false
+      const [from, to] = isBefore(hoveredDate, range.start)
+        ? [hoveredDate, range.start]
+        : [range.start, hoveredDate]
+      return isAfter(date, from) && isBefore(date, to)
+    },
+    [range.start, range.end, hoveredDate],
+  )
+
   const isSelected = useCallback(
     (date: Temporal.PlainDate) => isRangeStart(date) || isRangeEnd(date),
     [isRangeStart, isRangeEnd],
@@ -103,6 +141,11 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
     [disabled, min, max],
   )
 
+  const isFocused = useCallback(
+    (date: Temporal.PlainDate) => isSameDay(date, focused),
+    [focused],
+  )
+
   return {
     weeks,
     month,
@@ -118,5 +161,15 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
     isToday,
     isOutsideMonth,
     isDisabled,
+    hoveredDate,
+    onDateHover,
+    isInHoverPreview,
+    focused,
+    setFocused: handleFocusChange,
+    isFocused,
+    getGridProps: keyboard.getGridProps,
+    getDayProps: keyboard.getDayProps,
+    announcement: keyboard.announcement,
+    getLiveRegionProps: keyboard.getLiveRegionProps,
   }
 }

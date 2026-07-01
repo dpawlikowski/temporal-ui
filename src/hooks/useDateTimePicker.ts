@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { buildWeekGrid, isSameDay, isDateDisabled } from '../utils/calendar'
+import { useCalendarKeyboard } from './useCalendarKeyboard'
 import type { UseDateTimePickerOptions, UseDateTimePickerReturn } from '../types'
 
 export type { UseDateTimePickerOptions, UseDateTimePickerReturn }
@@ -14,6 +15,7 @@ export function useDateTimePicker(options: UseDateTimePickerOptions = {}): UseDa
     max,
     disabled,
     locale = 'en-US',
+    weekStartsOn,
     now,
     minuteStep = 1,
   } = options
@@ -32,8 +34,12 @@ export function useDateTimePicker(options: UseDateTimePickerOptions = {}): UseDa
     [],
   )
   const [month, setMonth] = useState<Temporal.PlainYearMonth>(initialMonth)
+  const [focused, setFocusedState] = useState<Temporal.PlainDate>(selected?.toPlainDate() ?? today)
 
-  const weeks = useMemo(() => buildWeekGrid(month, locale), [month, locale])
+  const weeks = useMemo(
+    () => buildWeekGrid(month, locale, weekStartsOn),
+    [month, locale, weekStartsOn],
+  )
 
   const update = useCallback(
     (dt: Temporal.PlainDateTime) => {
@@ -81,6 +87,27 @@ export function useDateTimePicker(options: UseDateTimePickerOptions = {}): UseDa
     [selected, today, update],
   )
 
+  const handleFocusChange = useCallback((date: Temporal.PlainDate) => {
+    setFocusedState(date)
+    const ym = date.toPlainYearMonth()
+    setMonth((m) => (Temporal.PlainYearMonth.compare(ym, m) !== 0 ? ym : m))
+  }, [])
+
+  const keyboard = useCalendarKeyboard({
+    focused,
+    onFocusChange: handleFocusChange,
+    onSelect: selectDate,
+    min,
+    max,
+    disabled,
+    locale,
+  })
+
+  const isFocused = useCallback(
+    (date: Temporal.PlainDate) => isSameDay(date, focused),
+    [focused],
+  )
+
   const goToMonth = useCallback((m: Temporal.PlainYearMonth) => setMonth(m), [])
   const goToPrevMonth = useCallback(() => setMonth((m) => m.subtract({ months: 1 })), [])
   const goToNextMonth = useCallback(() => setMonth((m) => m.add({ months: 1 })), [])
@@ -122,5 +149,12 @@ export function useDateTimePicker(options: UseDateTimePickerOptions = {}): UseDa
     setSecond,
     selected,
     select,
+    focused,
+    setFocused: handleFocusChange,
+    isFocused,
+    getGridProps: keyboard.getGridProps,
+    getDayProps: keyboard.getDayProps,
+    announcement: keyboard.announcement,
+    getLiveRegionProps: keyboard.getLiveRegionProps,
   }
 }

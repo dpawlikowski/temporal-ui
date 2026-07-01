@@ -62,6 +62,16 @@ stories/                     # Storybook examples (not shipped)
 
 Every hook returns **data + actions**, never JSX. Prop-getter hooks (`useCalendarKeyboard`) return functions that produce the correct HTML/ARIA attributes to spread onto elements.
 
+`useDatePicker`, `useDateRangePicker`, and `useDateTimePicker` all compose `useCalendarKeyboard` internally and expose the same `focused` / `setFocused` / `isFocused` / `getGridProps` / `getDayProps` shape — keep this consistent when adding new calendar-grid hooks. `useCalendarKeyboard`'s `getGridProps().aria-label` is locale-aware (`locale` option, default `'en-US'`); always thread the hook's own `locale` option through rather than hardcoding.
+
+`useDateRangePicker` additionally exposes a hover-preview API (`hoveredDate`, `onDateHover`, `isInHoverPreview`) so consumers can highlight the would-be range before the end date is picked — wire `onDateHover` to `onMouseEnter`/`onMouseLeave` (or focus events) on day cells.
+
+`weekStartsOn` (0=Sunday…6=Saturday) is an explicit override on all calendar-grid hooks and `buildWeekGrid`; it takes priority over the locale-derived first day of week.
+
+Keyboard focus movement (`useCalendarKeyboard`'s `move`) is clamped at `min`/`max` only — it does **not** skip individually-`disabled` dates. Disabled dates stay focusable; only selection (`Enter`/`Space`/click) is blocked for them via `isDateDisabled`. This intentionally mirrors react-aria's calendar a11y model — don't reintroduce a skip-disabled loop in `move()`.
+
+All three calendar-grid hooks also expose `announcement` (a full-date label of `focused`, locale-aware) and `getLiveRegionProps()` (`role="status" aria-live="polite"`) — render `{...getLiveRegionProps()}{announcement}` in a visually-hidden element so screen readers announce keyboard focus moves.
+
 ### Temporal rules (critical)
 
 - **Never use `new Date()`** anywhere in `src/`. All date math goes through Temporal.

@@ -1,3 +1,4 @@
+import type React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { Temporal } from '@js-temporal/polyfill'
@@ -100,5 +101,27 @@ describe('useDateTimePicker', () => {
     act(() => result.current.selectDate(d('2024-03-20')))
     expect(result.current.selected?.toString()).toBe('2024-03-01T10:00:00')
     expect(onChange).toHaveBeenCalled()
+  })
+
+  it('arrow key navigation moves keyboard focus', () => {
+    const { result } = renderHook(() => useDateTimePicker({ now: NOW }))
+    expect(result.current.focused.toString()).toBe('2024-03-15')
+    const gridProps = result.current.getGridProps()
+    act(() =>
+      gridProps.onKeyDown({ key: 'ArrowDown', preventDefault: () => {} } as React.KeyboardEvent),
+    )
+    expect(result.current.focused.toString()).toBe('2024-03-22')
+  })
+
+  it('Enter key selects the focused date, preserving existing time', () => {
+    const { result } = renderHook(() =>
+      useDateTimePicker({ defaultValue: dt('2024-03-15T09:30:00'), now: NOW }),
+    )
+    act(() => result.current.setFocused(d('2024-03-20')))
+    const gridProps = result.current.getGridProps()
+    act(() =>
+      gridProps.onKeyDown({ key: 'Enter', preventDefault: () => {} } as React.KeyboardEvent),
+    )
+    expect(result.current.selected?.toString()).toBe('2024-03-20T09:30:00')
   })
 })

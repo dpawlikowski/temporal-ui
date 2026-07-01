@@ -20,13 +20,15 @@ export function DateTimePickerExample({ value, onChange, minuteStep = 15 }: Prop
     month,
     goToPrevMonth,
     goToNextMonth,
-    selectDate,
     setHour,
     setMinute,
     isSelected,
+    isFocused,
     isToday,
     isOutsideMonth,
     selected,
+    getGridProps,
+    getDayProps,
   } = useDateTimePicker({ value, onChange, minuteStep })
 
   const monthLabel = month.toPlainDate({ day: 1 }).toLocaleString('en-US', {
@@ -43,19 +45,21 @@ export function DateTimePickerExample({ value, onChange, minuteStep = 15 }: Prop
           <span style={styles.monthLabel}>{monthLabel}</span>
           <button style={styles.navBtn} onClick={goToNextMonth}>›</button>
         </div>
-        <div style={styles.grid}>
+        {/* getGridProps wires up keyboard navigation (arrows, Enter, Escape, Page Up/Down) */}
+        <div {...getGridProps()} style={styles.grid}>
           {DAY_NAMES.map((d) => (
-            <div key={d} style={styles.dayName}>{d}</div>
+            <div key={d} role="columnheader" style={styles.dayName}>{d}</div>
           ))}
           {weeks.flat().map((date, i) => (
             <button
               key={i}
-              onClick={() => selectDate(date)}
+              {...getDayProps(date)}
               style={{
                 ...styles.day,
                 ...(isOutsideMonth(date) ? styles.dayOutside : {}),
                 ...(isToday(date) && !isSelected(date) ? styles.dayToday : {}),
                 ...(isSelected(date) ? styles.daySelected : {}),
+                ...(isFocused(date) && !isSelected(date) ? styles.dayFocused : {}),
               }}
             >
               {date.day}
@@ -177,6 +181,7 @@ const styles: Record<string, React.CSSProperties> = {
   dayOutside: { color: '#cbd5e0' },
   dayToday: { background: '#ebf8ff', color: '#2b6cb0', fontWeight: 700 },
   daySelected: { background: '#4299e1', color: '#fff', fontWeight: 700 },
+  dayFocused: { outline: '2px solid #4299e1', outlineOffset: 1 },
   timePanel: {
     borderLeft: '1px solid #e2e8f0',
     padding: 16,

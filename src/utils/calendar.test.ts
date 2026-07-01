@@ -58,6 +58,26 @@ describe('buildWeekGrid', () => {
   })
 })
 
+describe('buildWeekGrid weekStartsOn override', () => {
+  it('overrides locale default: forces Sunday-first even for en-GB', () => {
+    const month = Temporal.PlainYearMonth.from('2024-09') // Sep 1 2024 is a Sunday
+    const weeks = buildWeekGrid(month, 'en-GB', 0)
+    expect(weeks[0]?.[0]?.toString()).toBe('2024-09-01')
+  })
+
+  it('overrides locale default: forces Monday-first even for en-US', () => {
+    const month = Temporal.PlainYearMonth.from('2024-01') // Jan 1 2024 is a Monday
+    const weeks = buildWeekGrid(month, 'en-US', 1)
+    expect(weeks[0]?.[0]?.toString()).toBe('2024-01-01')
+  })
+
+  it('supports Saturday-first (weekStartsOn=6)', () => {
+    const month = Temporal.PlainYearMonth.from('2024-03') // Mar 1 2024 is a Friday
+    const weeks = buildWeekGrid(month, 'en-US', 6)
+    expect(weeks[0]?.[0]?.toString()).toBe('2024-02-24') // preceding Saturday
+  })
+})
+
 describe('isSameDay', () => {
   it('returns true for equal dates', () => {
     const a = Temporal.PlainDate.from('2024-01-15')

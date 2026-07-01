@@ -13,6 +13,7 @@ export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePicker
     max,
     disabled,
     locale = 'en-US',
+    weekStartsOn,
     now,
   } = options
 
@@ -32,7 +33,10 @@ export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePicker
   const [month, setMonth] = useState<Temporal.PlainYearMonth>(initialMonth)
   const [focused, setFocused] = useState<Temporal.PlainDate>(selected ?? today)
 
-  const weeks = useMemo(() => buildWeekGrid(month, locale), [month, locale])
+  const weeks = useMemo(
+    () => buildWeekGrid(month, locale, weekStartsOn),
+    [month, locale, weekStartsOn],
+  )
 
   const select = useCallback(
     (date: Temporal.PlainDate) => {
@@ -60,6 +64,7 @@ export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePicker
     min,
     max,
     disabled,
+    locale,
   })
 
   const goToMonth = useCallback((m: Temporal.PlainYearMonth) => setMonth(m), [])
@@ -100,6 +105,7 @@ export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePicker
     goToNextMonth,
     selected,
     focused,
+    setFocused: handleFocusChange,
     select,
     isSelected,
     isFocused,
@@ -108,5 +114,7 @@ export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePicker
     isDisabled,
     getGridProps: keyboard.getGridProps,
     getDayProps: keyboard.getDayProps,
+    announcement: keyboard.announcement,
+    getLiveRegionProps: keyboard.getLiveRegionProps,
   }
 }

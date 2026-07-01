@@ -1,3 +1,4 @@
+import type React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
 import { Temporal } from '@js-temporal/polyfill'
@@ -67,5 +68,51 @@ describe('useDateRangePicker', () => {
     )
     act(() => result.current.select(d('2024-03-15')))
     expect(result.current.range.start).toBeNull()
+  })
+
+  it('isInHoverPreview highlights the would-be range while only start is picked', () => {
+    const { result } = renderHook(() => useDateRangePicker({ now: NOW }))
+    act(() => result.current.select(d('2024-03-10')))
+    act(() => result.current.onDateHover(d('2024-03-20')))
+    expect(result.current.isInHoverPreview(d('2024-03-15'))).toBe(true)
+    expect(result.current.isInHoverPreview(d('2024-03-10'))).toBe(false)
+    expect(result.current.isInHoverPreview(d('2024-03-25'))).toBe(false)
+  })
+
+  it('isInHoverPreview handles hovering before start (reversed range)', () => {
+    const { result } = renderHook(() => useDateRangePicker({ now: NOW }))
+    act(() => result.current.select(d('2024-03-10')))
+    act(() => result.current.onDateHover(d('2024-03-01')))
+    expect(result.current.isInHoverPreview(d('2024-03-05'))).toBe(true)
+  })
+
+  it('isInHoverPreview is false once range is complete', () => {
+    const { result } = renderHook(() => useDateRangePicker({ now: NOW }))
+    act(() => result.current.select(d('2024-03-10')))
+    act(() => result.current.select(d('2024-03-20')))
+    act(() => result.current.onDateHover(d('2024-03-25')))
+    expect(result.current.isInHoverPreview(d('2024-03-22'))).toBe(false)
+  })
+
+  it('arrow key navigation moves focus and wraps into adjacent months', () => {
+    const { result } = renderHook(() => useDateRangePicker({ now: NOW }))
+    expect(result.current.focused.toString()).toBe('2024-03-15')
+    const gridProps = result.current.getGridProps()
+    act(() =>
+      gridProps.onKeyDown({
+        key: 'ArrowRight',
+        preventDefault: () => {},
+      } as React.KeyboardEvent),
+    )
+    expect(result.current.focused.toString()).toBe('2024-03-16')
+  })
+
+  it('Enter key selects the focused date', () => {
+    const { result } = renderHook(() => useDateRangePicker({ now: NOW }))
+    const gridProps = result.current.getGridProps()
+    act(() =>
+      gridProps.onKeyDown({ key: 'Enter', preventDefault: () => {} } as React.KeyboardEvent),
+    )
+    expect(result.current.range.start?.toString()).toBe('2024-03-15')
   })
 })

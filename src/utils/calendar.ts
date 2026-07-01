@@ -20,11 +20,18 @@ export function getFirstDayOfWeek(locale: string): number {
  * Builds a 6-row × 7-col calendar grid for the given year-month.
  * Days outside the month fill the edges so the grid is always complete.
  */
+/** Converts a Sunday-first weekday index (0=Sun…6=Sat) to Monday-first (0=Mon…6=Sun). */
+function toMondayFirst(weekStartsOn: number): number {
+  return weekStartsOn === 0 ? 6 : weekStartsOn - 1
+}
+
 export function buildWeekGrid(
   month: Temporal.PlainYearMonth,
   locale = 'iso8601',
+  weekStartsOn?: number,
 ): Temporal.PlainDate[][] {
-  const firstDayOfWeek = getFirstDayOfWeek(locale)
+  const firstDayOfWeek =
+    weekStartsOn !== undefined ? toMondayFirst(weekStartsOn) : getFirstDayOfWeek(locale)
   const firstOfMonth = month.toPlainDate({ day: 1 })
   // dayOfWeek: 1=Mon…7=Sun — convert to 0-indexed
   const dayOfWeekIdx = firstOfMonth.dayOfWeek - 1 // 0=Mon…6=Sun

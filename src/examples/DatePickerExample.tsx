@@ -26,6 +26,8 @@ export function DatePickerExample({ value, onChange, min, max, disabled, locale 
     isDisabled,
     getGridProps,
     getDayProps,
+    announcement,
+    getLiveRegionProps,
   } = useDatePicker({ value, onChange, min, max, disabled, locale })
 
   // PlainYearMonth.toLocaleString fails when locale calendar differs from iso8601
@@ -73,6 +75,9 @@ export function DatePickerExample({ value, onChange, min, max, disabled, locale 
           )
         })}
       </div>
+
+      {/* Visually-hidden live region — announces focus moves to screen readers */}
+      <div {...getLiveRegionProps()} style={styles.srOnly}>{announcement}</div>
     </div>
   )
 }
@@ -144,4 +149,15 @@ const styles: Record<string, React.CSSProperties> = {
   daySelected: { background: '#4299e1', color: '#fff', fontWeight: 700 },
   dayFocused: { outline: '2px solid #4299e1', outlineOffset: 1 },
   dayDisabled: { opacity: 0.35, cursor: 'not-allowed' },
+  srOnly: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    padding: 0,
+    margin: -1,
+    overflow: 'hidden',
+    clip: 'rect(0, 0, 0, 0)',
+    whiteSpace: 'nowrap',
+    border: 0,
+  },
 }

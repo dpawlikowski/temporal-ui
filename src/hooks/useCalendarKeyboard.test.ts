@@ -113,14 +113,27 @@ describe('useCalendarKeyboard', () => {
     expect(onSelect).not.toHaveBeenCalled()
   })
 
-  it('ArrowRight skips disabled dates', () => {
+  it('ArrowRight still focuses disabled dates (only selection is blocked)', () => {
     const focused = d('2024-03-15')
     const { fire, onFocusChange } = setup(focused, {
       disabled: [d('2024-03-16')],
     })
     fire('ArrowRight')
-    // skips 16th, lands on 17th
-    expect(onFocusChange).toHaveBeenCalledWith(d('2024-03-17'))
+    expect(onFocusChange).toHaveBeenCalledWith(d('2024-03-16'))
+  })
+
+  it('ArrowRight clamps focus at max', () => {
+    const focused = d('2024-03-15')
+    const { fire, onFocusChange } = setup(focused, { max: d('2024-03-15') })
+    fire('ArrowRight')
+    expect(onFocusChange).not.toHaveBeenCalled()
+  })
+
+  it('ArrowLeft clamps focus at min', () => {
+    const focused = d('2024-03-15')
+    const { fire, onFocusChange } = setup(focused, { min: d('2024-03-15') })
+    fire('ArrowLeft')
+    expect(onFocusChange).not.toHaveBeenCalled()
   })
 
   it('getDayProps gives tabIndex=0 only to focused date', () => {
@@ -140,5 +153,26 @@ describe('useCalendarKeyboard', () => {
   it('getGridProps has role=grid', () => {
     const { result } = setup()
     expect(result.current.getGridProps().role).toBe('grid')
+  })
+
+  it('getGridProps aria-label defaults to en-US month/year formatting', () => {
+    const { result } = setup(d('2024-03-15'))
+    expect(result.current.getGridProps()['aria-label']).toBe('Calendar, March 2024')
+  })
+
+  it('getGridProps aria-label respects the locale option', () => {
+    const { result } = setup(d('2024-03-15'), { locale: 'pl-PL' })
+    expect(result.current.getGridProps()['aria-label']).toBe('Calendar, marzec 2024')
+  })
+
+  it('announcement is a full-date label for the focused date', () => {
+    const { result } = setup(d('2024-03-15'))
+    expect(result.current.announcement).toBe('Friday, March 15, 2024')
+  })
+
+  it('getLiveRegionProps has aria-live=polite', () => {
+    const { result } = setup()
+    expect(result.current.getLiveRegionProps()['aria-live']).toBe('polite')
+    expect(result.current.getLiveRegionProps().role).toBe('status')
   })
 })

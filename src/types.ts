@@ -11,6 +11,8 @@ export interface UseDatePickerOptions {
   max?: Temporal.PlainDate
   disabled?: Temporal.PlainDate[] | ((date: Temporal.PlainDate) => boolean)
   locale?: string
+  /** Overrides the locale's first day of week. 0=Sunday…6=Saturday */
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6
   /** Override "today" — useful in tests */
   now?: Temporal.PlainDate
 }
@@ -32,6 +34,7 @@ export interface UseDatePickerReturn {
   isDisabled: (date: Temporal.PlainDate) => boolean
   // Keyboard navigation
   focused: Temporal.PlainDate
+  setFocused: (date: Temporal.PlainDate) => void
   isFocused: (date: Temporal.PlainDate) => boolean
   getGridProps: () => {
     role: 'grid'
@@ -46,6 +49,12 @@ export interface UseDatePickerReturn {
     'aria-selected': boolean
     'aria-disabled': boolean
     onClick: () => void
+  }
+  announcement: string
+  getLiveRegionProps: () => {
+    role: 'status'
+    'aria-live': 'polite'
+    'aria-atomic': true
   }
 }
 
@@ -110,6 +119,7 @@ export interface UseDateRangePickerOptions {
   max?: Temporal.PlainDate
   disabled?: Temporal.PlainDate[] | ((date: Temporal.PlainDate) => boolean)
   locale?: string
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6
   now?: Temporal.PlainDate
 }
 
@@ -138,6 +148,30 @@ export interface UseDateTimePickerReturn {
   setSecond: (second: number) => void
   selected: import('@js-temporal/polyfill').Temporal.PlainDateTime | null
   select: (dt: import('@js-temporal/polyfill').Temporal.PlainDateTime) => void
+  // Keyboard navigation
+  focused: import('@js-temporal/polyfill').Temporal.PlainDate
+  setFocused: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => void
+  isFocused: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => boolean
+  getGridProps: () => {
+    role: 'grid'
+    'aria-label': string
+    onKeyDown: (e: React.KeyboardEvent) => void
+    tabIndex: number
+  }
+  getDayProps: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => {
+    id: string
+    role: 'gridcell'
+    tabIndex: number
+    'aria-selected': boolean
+    'aria-disabled': boolean
+    onClick: () => void
+  }
+  announcement: string
+  getLiveRegionProps: () => {
+    role: 'status'
+    'aria-live': 'polite'
+    'aria-atomic': true
+  }
 }
 
 // ─── useDateRangePicker ───────────────────────────────────────────────────────
@@ -157,4 +191,32 @@ export interface UseDateRangePickerReturn {
   isToday: (date: Temporal.PlainDate) => boolean
   isOutsideMonth: (date: Temporal.PlainDate) => boolean
   isDisabled: (date: Temporal.PlainDate) => boolean
+  // Hover preview — highlights the would-be range while only `start` is set
+  hoveredDate: Temporal.PlainDate | null
+  onDateHover: (date: Temporal.PlainDate | null) => void
+  isInHoverPreview: (date: Temporal.PlainDate) => boolean
+  // Keyboard navigation
+  focused: Temporal.PlainDate
+  setFocused: (date: Temporal.PlainDate) => void
+  isFocused: (date: Temporal.PlainDate) => boolean
+  getGridProps: () => {
+    role: 'grid'
+    'aria-label': string
+    onKeyDown: (e: React.KeyboardEvent) => void
+    tabIndex: number
+  }
+  getDayProps: (date: Temporal.PlainDate) => {
+    id: string
+    role: 'gridcell'
+    tabIndex: number
+    'aria-selected': boolean
+    'aria-disabled': boolean
+    onClick: () => void
+  }
+  announcement: string
+  getLiveRegionProps: () => {
+    role: 'status'
+    'aria-live': 'polite'
+    'aria-atomic': true
+  }
 }

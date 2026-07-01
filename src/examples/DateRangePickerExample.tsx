@@ -16,15 +16,19 @@ export function DateRangePickerExample({ value, onChange, locale = 'en-US' }: Pr
     month,
     goToPrevMonth,
     goToNextMonth,
-    select,
     range,
     isSelected,
     isRangeStart,
     isRangeEnd,
     isInRange,
+    isFocused,
     isToday,
     isOutsideMonth,
     isDisabled,
+    onDateHover,
+    isInHoverPreview,
+    getGridProps,
+    getDayProps,
   } = useDateRangePicker({ value, onChange, locale })
 
   const monthLabel = month.toPlainDate({ day: 1 }).toLocaleString(locale, { month: 'long', year: 'numeric' })
@@ -38,33 +42,37 @@ export function DateRangePickerExample({ value, onChange, locale = 'en-US' }: Pr
           <button style={styles.navBtn} onClick={goToNextMonth}>›</button>
         </div>
 
-        <div style={styles.grid}>
+        {/* getGridProps wires up keyboard navigation (arrows, Enter, Escape, Page Up/Down) */}
+        <div {...getGridProps()} style={styles.grid} onMouseLeave={() => onDateHover(null)}>
           {DAY_NAMES.map((d) => (
-            <div key={d} style={styles.dayName}>{d}</div>
+            <div key={d} role="columnheader" style={styles.dayName}>{d}</div>
           ))}
           {weeks.flat().map((date, i) => {
             const outside = isOutsideMonth(date)
             const today = isToday(date)
             const sel = isSelected(date)
             const inRange = isInRange(date)
+            const preview = isInHoverPreview(date)
             const start = isRangeStart(date)
             const end = isRangeEnd(date)
             const disabled = isDisabled(date)
+            const focused = isFocused(date)
 
             return (
               <button
                 key={i}
-                disabled={disabled}
-                onClick={() => select(date)}
-                aria-label={date.toString()}
+                {...getDayProps(date)}
+                onMouseEnter={() => onDateHover(date)}
+                aria-label={date.toLocaleString(locale, { dateStyle: 'long' })}
                 style={{
                   ...styles.day,
                   ...(outside ? styles.dayOutside : {}),
                   ...(today && !sel ? styles.dayToday : {}),
-                  ...(inRange ? styles.dayInRange : {}),
+                  ...(inRange || preview ? styles.dayInRange : {}),
                   ...(sel ? styles.daySelected : {}),
                   ...(start ? styles.dayRangeStart : {}),
                   ...(end ? styles.dayRangeEnd : {}),
+                  ...(focused && !sel ? styles.dayFocused : {}),
                   ...(disabled ? styles.dayDisabled : {}),
                 }}
               >
@@ -149,6 +157,7 @@ const styles: Record<string, React.CSSProperties> = {
   daySelected: { background: '#4299e1', color: '#fff', fontWeight: 700 },
   dayRangeStart: { borderRadius: '8px 0 0 8px' },
   dayRangeEnd: { borderRadius: '0 8px 8px 0' },
+  dayFocused: { outline: '2px solid #4299e1', outlineOffset: 1 },
   dayDisabled: { opacity: 0.35, cursor: 'not-allowed' },
   rangeDisplay: {
     display: 'flex',
