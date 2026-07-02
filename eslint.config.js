@@ -10,6 +10,7 @@ export default [{
     parser: tsParser,
     parserOptions: {
       project: './tsconfig.json',
+      tsconfigRootDir: import.meta.dirname,
     },
   },
   plugins: {
@@ -17,7 +18,7 @@ export default [{
     'react-hooks': reactHooks,
   },
   rules: {
-    ...tsPlugin.configs['recommended'].rules,
+    ...tsPlugin.configs['recommended-type-checked'].rules,
     ...reactHooks.configs.recommended.rules,
     'no-restricted-globals': ['error', { name: 'Date', message: 'Use Temporal API instead of Date.' }],
     'no-restricted-syntax': [

@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { isDateDisabled } from '../utils/calendar'
 import { clampDate } from '../utils/duration'
+import type { CalendarPropGetters } from '../types'
 
 export interface CalendarKeyboardOptions {
   focused: Temporal.PlainDate
@@ -16,33 +17,11 @@ export interface CalendarKeyboardOptions {
   locale?: string
 }
 
-export interface CalendarKeyboardReturn {
-  /** Spread onto the calendar grid container */
-  getGridProps: () => {
-    role: 'grid'
-    'aria-label': string
-    onKeyDown: (e: React.KeyboardEvent) => void
-    tabIndex: number
-  }
-  /** Spread onto each day cell */
-  getDayProps: (date: Temporal.PlainDate) => {
-    id: string
-    role: 'gridcell'
-    tabIndex: number
-    'aria-selected': boolean
-    'aria-disabled': boolean
-    onClick: () => void
-  }
+export interface CalendarKeyboardReturn extends CalendarPropGetters {
   /** The currently keyboard-focused date */
   focused: Temporal.PlainDate
   /** Human-readable label for the focused date — render inside a live region so screen readers announce focus moves */
   announcement: string
-  /** Spread onto an element wrapping `announcement` (e.g. a visually-hidden `<div>`) */
-  getLiveRegionProps: () => {
-    role: 'status'
-    'aria-live': 'polite'
-    'aria-atomic': true
-  }
 }
 
 function dateId(date: Temporal.PlainDate): string {

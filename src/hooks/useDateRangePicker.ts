@@ -29,6 +29,8 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
 
   const initialMonth = useMemo(
     () => (range.start ?? today).toPlainYearMonth(),
+    // Intentionally empty: this should only compute once on mount to seed the
+    // initial visible month, not re-run whenever `range`/`today` change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   )

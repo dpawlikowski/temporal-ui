@@ -1,6 +1,35 @@
 import type React from 'react'
 import type { Temporal } from '@js-temporal/polyfill'
 
+// ─── Shared ───────────────────────────────────────────────────────────────────
+
+/**
+ * Prop getters shared by every calendar-grid-based hook (`useDatePicker`,
+ * `useDateTimePicker`, `useDateRangePicker`) and by `useCalendarKeyboard`
+ * itself, which implements them.
+ */
+export interface CalendarPropGetters {
+  getGridProps: () => {
+    role: 'grid'
+    'aria-label': string
+    onKeyDown: (e: React.KeyboardEvent) => void
+    tabIndex: number
+  }
+  getDayProps: (date: Temporal.PlainDate) => {
+    id: string
+    role: 'gridcell'
+    tabIndex: number
+    'aria-selected': boolean
+    'aria-disabled': boolean
+    onClick: () => void
+  }
+  getLiveRegionProps: () => {
+    role: 'status'
+    'aria-live': 'polite'
+    'aria-atomic': true
+  }
+}
+
 // ─── useDatePicker ────────────────────────────────────────────────────────────
 
 export interface UseDatePickerOptions {
@@ -17,7 +46,7 @@ export interface UseDatePickerOptions {
   now?: Temporal.PlainDate
 }
 
-export interface UseDatePickerReturn {
+export interface UseDatePickerReturn extends CalendarPropGetters {
   // Grid
   weeks: Temporal.PlainDate[][]
   month: Temporal.PlainYearMonth
@@ -36,26 +65,7 @@ export interface UseDatePickerReturn {
   focused: Temporal.PlainDate
   setFocused: (date: Temporal.PlainDate) => void
   isFocused: (date: Temporal.PlainDate) => boolean
-  getGridProps: () => {
-    role: 'grid'
-    'aria-label': string
-    onKeyDown: (e: React.KeyboardEvent) => void
-    tabIndex: number
-  }
-  getDayProps: (date: Temporal.PlainDate) => {
-    id: string
-    role: 'gridcell'
-    tabIndex: number
-    'aria-selected': boolean
-    'aria-disabled': boolean
-    onClick: () => void
-  }
   announcement: string
-  getLiveRegionProps: () => {
-    role: 'status'
-    'aria-live': 'polite'
-    'aria-atomic': true
-  }
 }
 
 // ─── useTimePicker ────────────────────────────────────────────────────────────
@@ -126,57 +136,38 @@ export interface UseDateRangePickerOptions {
 // ─── useDateTimePicker ───────────────────────────────────────────────────────
 
 export interface UseDateTimePickerOptions extends Omit<UseDatePickerOptions, 'value' | 'defaultValue' | 'onChange'> {
-  value?: import('@js-temporal/polyfill').Temporal.PlainDateTime | null
-  defaultValue?: import('@js-temporal/polyfill').Temporal.PlainDateTime
-  onChange?: (dt: import('@js-temporal/polyfill').Temporal.PlainDateTime) => void
+  value?: Temporal.PlainDateTime | null
+  defaultValue?: Temporal.PlainDateTime
+  onChange?: (dt: Temporal.PlainDateTime) => void
   minuteStep?: number
 }
 
-export interface UseDateTimePickerReturn {
-  weeks: import('@js-temporal/polyfill').Temporal.PlainDate[][]
-  month: import('@js-temporal/polyfill').Temporal.PlainYearMonth
-  goToMonth: (month: import('@js-temporal/polyfill').Temporal.PlainYearMonth) => void
+export interface UseDateTimePickerReturn extends CalendarPropGetters {
+  weeks: Temporal.PlainDate[][]
+  month: Temporal.PlainYearMonth
+  goToMonth: (month: Temporal.PlainYearMonth) => void
   goToPrevMonth: () => void
   goToNextMonth: () => void
-  isSelected: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => boolean
-  isToday: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => boolean
-  isOutsideMonth: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => boolean
-  isDisabled: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => boolean
-  selectDate: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => void
+  isSelected: (date: Temporal.PlainDate) => boolean
+  isToday: (date: Temporal.PlainDate) => boolean
+  isOutsideMonth: (date: Temporal.PlainDate) => boolean
+  isDisabled: (date: Temporal.PlainDate) => boolean
+  selectDate: (date: Temporal.PlainDate) => void
   setHour: (hour: number) => void
   setMinute: (minute: number) => void
   setSecond: (second: number) => void
-  selected: import('@js-temporal/polyfill').Temporal.PlainDateTime | null
-  select: (dt: import('@js-temporal/polyfill').Temporal.PlainDateTime) => void
+  selected: Temporal.PlainDateTime | null
+  select: (dt: Temporal.PlainDateTime) => void
   // Keyboard navigation
-  focused: import('@js-temporal/polyfill').Temporal.PlainDate
-  setFocused: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => void
-  isFocused: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => boolean
-  getGridProps: () => {
-    role: 'grid'
-    'aria-label': string
-    onKeyDown: (e: React.KeyboardEvent) => void
-    tabIndex: number
-  }
-  getDayProps: (date: import('@js-temporal/polyfill').Temporal.PlainDate) => {
-    id: string
-    role: 'gridcell'
-    tabIndex: number
-    'aria-selected': boolean
-    'aria-disabled': boolean
-    onClick: () => void
-  }
+  focused: Temporal.PlainDate
+  setFocused: (date: Temporal.PlainDate) => void
+  isFocused: (date: Temporal.PlainDate) => boolean
   announcement: string
-  getLiveRegionProps: () => {
-    role: 'status'
-    'aria-live': 'polite'
-    'aria-atomic': true
-  }
 }
 
 // ─── useDateRangePicker ───────────────────────────────────────────────────────
 
-export interface UseDateRangePickerReturn {
+export interface UseDateRangePickerReturn extends CalendarPropGetters {
   weeks: Temporal.PlainDate[][]
   month: Temporal.PlainYearMonth
   goToMonth: (month: Temporal.PlainYearMonth) => void
@@ -199,24 +190,5 @@ export interface UseDateRangePickerReturn {
   focused: Temporal.PlainDate
   setFocused: (date: Temporal.PlainDate) => void
   isFocused: (date: Temporal.PlainDate) => boolean
-  getGridProps: () => {
-    role: 'grid'
-    'aria-label': string
-    onKeyDown: (e: React.KeyboardEvent) => void
-    tabIndex: number
-  }
-  getDayProps: (date: Temporal.PlainDate) => {
-    id: string
-    role: 'gridcell'
-    tabIndex: number
-    'aria-selected': boolean
-    'aria-disabled': boolean
-    onClick: () => void
-  }
   announcement: string
-  getLiveRegionProps: () => {
-    role: 'status'
-    'aria-live': 'polite'
-    'aria-atomic': true
-  }
 }
