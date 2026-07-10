@@ -3,7 +3,13 @@ import { useCallback } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { isDateDisabled } from '../utils/calendar'
 import { clampDate } from '../utils/duration'
+import { ISO_WEEKDAY } from '../utils/constants'
 import type { CalendarPropGetters } from '../types'
+
+const DEFAULT_LOCALE = 'en-US'
+
+/** Prefix for the DOM id assigned to each day cell, e.g. `day-2024-03-15`. */
+const DAY_ID_PREFIX = 'day-'
 
 export interface CalendarKeyboardOptions {
   focused: Temporal.PlainDate
@@ -25,11 +31,11 @@ export interface CalendarKeyboardReturn extends CalendarPropGetters {
 }
 
 function dateId(date: Temporal.PlainDate): string {
-  return `day-${date.toString()}`
+  return `${DAY_ID_PREFIX}${date.toString()}`
 }
 
 export function useCalendarKeyboard(opts: CalendarKeyboardOptions): CalendarKeyboardReturn {
-  const { focused, onFocusChange, onSelect, onEscape, min, max, disabled, locale = 'en-US' } = opts
+  const { focused, onFocusChange, onSelect, onEscape, min, max, disabled, locale = DEFAULT_LOCALE } = opts
 
   // Moves focus by `delta`, clamped to min/max. Individually-disabled dates
   // (via the `disabled` predicate/array) stay keyboard-focusable — only
@@ -73,13 +79,13 @@ export function useCalendarKeyboard(opts: CalendarKeyboardOptions): CalendarKeyb
           break
         case 'Home':
           e.preventDefault()
-          // Move to start of week
-          move({ days: -(focused.dayOfWeek - 1) })
+          // Move to the first day (Monday) of the focused week.
+          move({ days: -(focused.dayOfWeek - ISO_WEEKDAY.monday) })
           break
         case 'End':
           e.preventDefault()
-          // Move to end of week
-          move({ days: 7 - focused.dayOfWeek })
+          // Move to the last day (Sunday) of the focused week.
+          move({ days: ISO_WEEKDAY.sunday - focused.dayOfWeek })
           break
         case 'Enter':
         case ' ':

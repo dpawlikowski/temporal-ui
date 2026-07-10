@@ -1,97 +1,59 @@
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
-import { buildWeekGrid, isSameDay, isDateDisabled, isBefore, isAfter } from '../utils/calendar'
-import { useCalendarKeyboard } from './useCalendarKeyboard'
+import { isSameDay, isDateDisabled, isBefore, isAfter } from '../utils/calendar'
+import { useCalendarBase } from './useCalendarBase'
 import type { UseDateRangePickerOptions, UseDateRangePickerReturn, DateRange } from '../types'
 
 const EMPTY_RANGE: DateRange = { start: null, end: null }
 
+/** Computes the next range from a click, implementing the standard two-tap selection flow. */
+function nextRange(prev: DateRange, date: Temporal.PlainDate): DateRange {
+  const isStartingFresh = !prev.start || (prev.start && prev.end)
+  if (isStartingFresh) return { start: date, end: null }
+  // A start exists without an end: the second click closes the range, ordering
+  // the two endpoints so `start` is always on or before `end`.
+  return isBefore(date, prev.start!)
+    ? { start: date, end: prev.start }
+    : { start: prev.start, end: date }
+}
+
 export function useDateRangePicker(options: UseDateRangePickerOptions = {}): UseDateRangePickerReturn {
-  const {
-    value,
-    defaultValue,
-    onChange,
-    min,
-    max,
-    disabled,
-    locale = 'en-US',
-    weekStartsOn,
-    now,
-  } = options
+  const { value, defaultValue, onChange, min, max, disabled, locale, weekStartsOn, now } = options
 
-  const today = now ?? Temporal.Now.plainDateISO()
   const isControlled = value !== undefined
-
   const [internalRange, setInternalRange] = useState<DateRange>(defaultValue ?? EMPTY_RANGE)
   const range = isControlled ? (value ?? EMPTY_RANGE) : internalRange
 
   const [hoveredDate, setHoveredDate] = useState<Temporal.PlainDate | null>(null)
 
-  const initialMonth = useMemo(
-    () => (range.start ?? today).toPlainYearMonth(),
-    // Intentionally empty: this should only compute once on mount to seed the
-    // initial visible month, not re-run whenever `range`/`today` change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
-  const [month, setMonth] = useState<Temporal.PlainYearMonth>(initialMonth)
-  const [focused, setFocusedState] = useState<Temporal.PlainDate>(range.start ?? today)
-
-  const weeks = useMemo(
-    () => buildWeekGrid(month, locale, weekStartsOn),
-    [month, locale, weekStartsOn],
-  )
-
   const select = useCallback(
     (date: Temporal.PlainDate) => {
       if (isDateDisabled(date, disabled, min, max)) return
-
-      const next = (prev: DateRange): DateRange => {
-        // If no start or both set → start fresh selection
-        if (!prev.start || (prev.start && prev.end)) {
-          return { start: date, end: null }
-        }
-        // start set but no end
-        if (isBefore(date, prev.start)) {
-          return { start: date, end: prev.start }
-        }
-        return { start: prev.start, end: date }
+      if (isControlled) {
+        onChange?.(nextRange(range, date))
+        return
       }
-
-      if (!isControlled) {
-        setInternalRange((prev) => {
-          const n = next(prev)
-          onChange?.(n)
-          return n
-        })
-      } else {
-        onChange?.(next(range))
-      }
+      setInternalRange((prev) => {
+        const next = nextRange(prev, date)
+        onChange?.(next)
+        return next
+      })
     },
     [isControlled, disabled, min, max, onChange, range],
   )
 
-  const onDateHover = useCallback((date: Temporal.PlainDate | null) => setHoveredDate(date), [])
-
-  const handleFocusChange = useCallback((date: Temporal.PlainDate) => {
-    setFocusedState(date)
-    const ym = date.toPlainYearMonth()
-    setMonth((m) => (Temporal.PlainYearMonth.compare(ym, m) !== 0 ? ym : m))
-  }, [])
-
-  const keyboard = useCalendarKeyboard({
-    focused,
-    onFocusChange: handleFocusChange,
+  const calendar = useCalendarBase({
+    seedDate: range.start ?? now ?? Temporal.Now.plainDateISO(),
     onSelect: select,
     min,
     max,
     disabled,
     locale,
+    weekStartsOn,
+    now,
   })
 
-  const goToMonth = useCallback((m: Temporal.PlainYearMonth) => setMonth(m), [])
-  const goToPrevMonth = useCallback(() => setMonth((m) => m.subtract({ months: 1 })), [])
-  const goToNextMonth = useCallback(() => setMonth((m) => m.add({ months: 1 })), [])
+  const onDateHover = useCallback((date: Temporal.PlainDate | null) => setHoveredDate(date), [])
 
   const isRangeStart = useCallback(
     (date: Temporal.PlainDate) => !!range.start && isSameDay(date, range.start),
@@ -128,50 +90,30 @@ export function useDateRangePicker(options: UseDateRangePickerOptions = {}): Use
     [isRangeStart, isRangeEnd],
   )
 
-  const isToday = useCallback(
-    (date: Temporal.PlainDate) => isSameDay(date, today),
-    [today],
-  )
-
-  const isOutsideMonth = useCallback(
-    (date: Temporal.PlainDate) => date.year !== month.year || date.month !== month.month,
-    [month],
-  )
-
-  const isDisabled = useCallback(
-    (date: Temporal.PlainDate) => isDateDisabled(date, disabled, min, max),
-    [disabled, min, max],
-  )
-
-  const isFocused = useCallback(
-    (date: Temporal.PlainDate) => isSameDay(date, focused),
-    [focused],
-  )
-
   return {
-    weeks,
-    month,
-    goToMonth,
-    goToPrevMonth,
-    goToNextMonth,
+    weeks: calendar.weeks,
+    month: calendar.month,
+    goToMonth: calendar.goToMonth,
+    goToPrevMonth: calendar.goToPrevMonth,
+    goToNextMonth: calendar.goToNextMonth,
     range,
     select,
     isSelected,
     isRangeStart,
     isRangeEnd,
     isInRange,
-    isToday,
-    isOutsideMonth,
-    isDisabled,
+    isToday: calendar.isToday,
+    isOutsideMonth: calendar.isOutsideMonth,
+    isDisabled: calendar.isDisabled,
     hoveredDate,
     onDateHover,
     isInHoverPreview,
-    focused,
-    setFocused: handleFocusChange,
-    isFocused,
-    getGridProps: keyboard.getGridProps,
-    getDayProps: keyboard.getDayProps,
-    announcement: keyboard.announcement,
-    getLiveRegionProps: keyboard.getLiveRegionProps,
+    focused: calendar.focused,
+    setFocused: calendar.setFocused,
+    isFocused: calendar.isFocused,
+    getGridProps: calendar.getGridProps,
+    getDayProps: calendar.getDayProps,
+    announcement: calendar.announcement,
+    getLiveRegionProps: calendar.getLiveRegionProps,
   }
 }

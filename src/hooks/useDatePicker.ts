@@ -1,42 +1,17 @@
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
-import { buildWeekGrid, isSameDay, isDateDisabled } from '../utils/calendar'
-import { useCalendarKeyboard } from './useCalendarKeyboard'
+import { isSameDay, isDateDisabled } from '../utils/calendar'
+import { useCalendarBase } from './useCalendarBase'
 import type { UseDatePickerOptions, UseDatePickerReturn } from '../types'
 
 export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePickerReturn {
-  const {
-    value,
-    defaultValue,
-    onChange,
-    min,
-    max,
-    disabled,
-    locale = 'en-US',
-    weekStartsOn,
-    now,
-  } = options
+  const { value, defaultValue, onChange, min, max, disabled, locale, weekStartsOn, now } = options
 
-  const today = now ?? Temporal.Now.plainDateISO()
   const isControlled = value !== undefined
-
   const [internalSelected, setInternalSelected] = useState<Temporal.PlainDate | null>(
     defaultValue ?? null,
   )
   const selected = isControlled ? (value ?? null) : internalSelected
-
-  const initialMonth = useMemo(
-    () => (selected ?? today).toPlainYearMonth(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
-  const [month, setMonth] = useState<Temporal.PlainYearMonth>(initialMonth)
-  const [focused, setFocused] = useState<Temporal.PlainDate>(selected ?? today)
-
-  const weeks = useMemo(
-    () => buildWeekGrid(month, locale, weekStartsOn),
-    [month, locale, weekStartsOn],
-  )
 
   const select = useCallback(
     (date: Temporal.PlainDate) => {
@@ -47,74 +22,40 @@ export function useDatePicker(options: UseDatePickerOptions = {}): UseDatePicker
     [isControlled, disabled, min, max, onChange],
   )
 
-  const handleFocusChange = useCallback(
-    (date: Temporal.PlainDate) => {
-      setFocused(date)
-      // Auto-navigate month when focus moves outside current view
-      const ym = date.toPlainYearMonth()
-      setMonth((m) => (Temporal.PlainYearMonth.compare(ym, m) !== 0 ? ym : m))
-    },
-    [],
-  )
-
-  const keyboard = useCalendarKeyboard({
-    focused,
-    onFocusChange: handleFocusChange,
+  const calendar = useCalendarBase({
+    seedDate: selected ?? now ?? Temporal.Now.plainDateISO(),
     onSelect: select,
     min,
     max,
     disabled,
     locale,
+    weekStartsOn,
+    now,
   })
-
-  const goToMonth = useCallback((m: Temporal.PlainYearMonth) => setMonth(m), [])
-  const goToPrevMonth = useCallback(() => setMonth((m) => m.subtract({ months: 1 })), [])
-  const goToNextMonth = useCallback(() => setMonth((m) => m.add({ months: 1 })), [])
 
   const isSelected = useCallback(
     (date: Temporal.PlainDate) => !!selected && isSameDay(date, selected),
     [selected],
   )
 
-  const isFocused = useCallback(
-    (date: Temporal.PlainDate) => isSameDay(date, focused),
-    [focused],
-  )
-
-  const isToday = useCallback(
-    (date: Temporal.PlainDate) => isSameDay(date, today),
-    [today],
-  )
-
-  const isOutsideMonth = useCallback(
-    (date: Temporal.PlainDate) =>
-      date.year !== month.year || date.month !== month.month,
-    [month],
-  )
-
-  const isDisabled = useCallback(
-    (date: Temporal.PlainDate) => isDateDisabled(date, disabled, min, max),
-    [disabled, min, max],
-  )
-
   return {
-    weeks,
-    month,
-    goToMonth,
-    goToPrevMonth,
-    goToNextMonth,
+    weeks: calendar.weeks,
+    month: calendar.month,
+    goToMonth: calendar.goToMonth,
+    goToPrevMonth: calendar.goToPrevMonth,
+    goToNextMonth: calendar.goToNextMonth,
     selected,
-    focused,
-    setFocused: handleFocusChange,
+    focused: calendar.focused,
+    setFocused: calendar.setFocused,
     select,
     isSelected,
-    isFocused,
-    isToday,
-    isOutsideMonth,
-    isDisabled,
-    getGridProps: keyboard.getGridProps,
-    getDayProps: keyboard.getDayProps,
-    announcement: keyboard.announcement,
-    getLiveRegionProps: keyboard.getLiveRegionProps,
+    isFocused: calendar.isFocused,
+    isToday: calendar.isToday,
+    isOutsideMonth: calendar.isOutsideMonth,
+    isDisabled: calendar.isDisabled,
+    getGridProps: calendar.getGridProps,
+    getDayProps: calendar.getDayProps,
+    announcement: calendar.announcement,
+    getLiveRegionProps: calendar.getLiveRegionProps,
   }
 }

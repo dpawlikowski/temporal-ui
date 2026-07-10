@@ -1,6 +1,10 @@
 import React, { useState } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
 import { useTimeZonePicker } from '../hooks/useTimeZonePicker'
+import { getUTCOffset } from '../utils/timezones'
+
+/** Cap the rendered list so a full IANA database (600+ zones) never floods the DOM. */
+const MAX_VISIBLE_ZONES = 100
 
 interface Props {
   sourceDateTime?: Temporal.ZonedDateTime
@@ -29,7 +33,7 @@ export function TimeZonePickerExample({ sourceDateTime }: Props) {
               minute: '2-digit',
               second: '2-digit',
               timeZoneName: 'short',
-            } as Intl.DateTimeFormatOptions)}
+            })}
           </div>
         )}
       </div>
@@ -44,7 +48,7 @@ export function TimeZonePickerExample({ sourceDateTime }: Props) {
       />
 
       <ul style={styles.list} role="listbox" aria-label="Timezones">
-        {zones.slice(0, 100).map((tz) => (
+        {zones.slice(0, MAX_VISIBLE_ZONES).map((tz) => (
           <li
             key={tz}
             role="option"
@@ -56,7 +60,7 @@ export function TimeZonePickerExample({ sourceDateTime }: Props) {
             onClick={() => select(tz)}
           >
             <span style={styles.tzName}>{tz.replace(/_/g, ' ')}</span>
-            <span style={styles.tzOffset}>{getOffset(tz)}</span>
+            <span style={styles.tzOffset}>{safeOffset(tz)}</span>
           </li>
         ))}
         {zones.length > 100 && (
@@ -67,16 +71,10 @@ export function TimeZonePickerExample({ sourceDateTime }: Props) {
   )
 }
 
-function getOffset(tz: string): string {
+/** Formats a zone's current UTC offset, degrading to an empty string for unknown ids. */
+function safeOffset(tz: string): string {
   try {
-    const now = Temporal.Now.instant()
-    const zdt = now.toZonedDateTimeISO(tz)
-    const offsetMin = zdt.offsetNanoseconds / 1e9 / 60
-    const sign = offsetMin >= 0 ? '+' : '-'
-    const abs = Math.abs(offsetMin)
-    const h = Math.floor(abs / 60).toString().padStart(2, '0')
-    const m = Math.floor(abs % 60).toString().padStart(2, '0')
-    return `UTC${sign}${h}:${m}`
+    return getUTCOffset(tz)
   } catch {
     return ''
   }

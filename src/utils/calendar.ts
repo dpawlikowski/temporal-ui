@@ -1,51 +1,64 @@
 import { Temporal } from '@js-temporal/polyfill'
+import {
+  DAYS_IN_WEEK,
+  ISO_WEEKDAY,
+  SUNDAY_FIRST_WEEKDAY,
+  WEEKS_IN_MONTH_GRID,
+} from './constants'
 
-/** Returns 0 (Monday) – 6 (Sunday) index of the first day of week for a given locale. */
-export function getFirstDayOfWeek(locale: string): number {
+/** A Monday-first weekday index: 0 (Monday) – 6 (Sunday). */
+type MondayFirstWeekday = number
+
+/** Returns the Monday-first index (0=Mon…6=Sun) of the first day of week for a locale. */
+export function getFirstDayOfWeek(locale: string): MondayFirstWeekday {
   try {
     const loc = new Intl.Locale(locale)
     // weekInfo available in Chrome 130+
     const info = (loc as Intl.Locale & { weekInfo?: { firstDay: number } }).weekInfo
     if (info) {
-      // Intl uses 1=Mon…7=Sun; normalise to 0=Mon…6=Sun
-      return info.firstDay === 7 ? 6 : info.firstDay - 1
+      return isoToMondayFirst(info.firstDay)
     }
   } catch {
-    // ignore
+    // Locale/weekInfo unsupported — fall through to the Monday default.
   }
-  return 0 // default: Monday
+  return SUNDAY_FIRST_WEEKDAY.sunday // resolves to Monday after normalisation below
+}
+
+/** Normalises an ISO weekday (1=Mon…7=Sun) to a Monday-first index (0=Mon…6=Sun). */
+function isoToMondayFirst(isoWeekday: number): MondayFirstWeekday {
+  return isoWeekday === ISO_WEEKDAY.sunday ? DAYS_IN_WEEK - 1 : isoWeekday - 1
+}
+
+/** Converts a Sunday-first weekday index (0=Sun…6=Sat) to Monday-first (0=Mon…6=Sun). */
+function sundayFirstToMondayFirst(weekStartsOn: number): MondayFirstWeekday {
+  return weekStartsOn === SUNDAY_FIRST_WEEKDAY.sunday ? DAYS_IN_WEEK - 1 : weekStartsOn - 1
 }
 
 /**
- * Builds a 6-row × 7-col calendar grid for the given year-month.
- * Days outside the month fill the edges so the grid is always complete.
+ * Builds a {@link WEEKS_IN_MONTH_GRID}-row × {@link DAYS_IN_WEEK}-col calendar grid
+ * for the given year-month. Days outside the month fill the edges so the grid is
+ * always a complete, fixed-size rectangle.
  */
-/** Converts a Sunday-first weekday index (0=Sun…6=Sat) to Monday-first (0=Mon…6=Sun). */
-function toMondayFirst(weekStartsOn: number): number {
-  return weekStartsOn === 0 ? 6 : weekStartsOn - 1
-}
-
 export function buildWeekGrid(
   month: Temporal.PlainYearMonth,
   locale = 'iso8601',
   weekStartsOn?: number,
 ): Temporal.PlainDate[][] {
   const firstDayOfWeek =
-    weekStartsOn !== undefined ? toMondayFirst(weekStartsOn) : getFirstDayOfWeek(locale)
+    weekStartsOn !== undefined ? sundayFirstToMondayFirst(weekStartsOn) : getFirstDayOfWeek(locale)
   const firstOfMonth = month.toPlainDate({ day: 1 })
-  // dayOfWeek: 1=Mon…7=Sun — convert to 0-indexed
-  const dayOfWeekIdx = firstOfMonth.dayOfWeek - 1 // 0=Mon…6=Sun
+  const firstWeekdayIndex = isoToMondayFirst(firstOfMonth.dayOfWeek)
 
-  // How many days to go back from the 1st to reach the start of the first displayed row
-  const offset = (dayOfWeekIdx - firstDayOfWeek + 7) % 7
-  const gridStart = firstOfMonth.subtract({ days: offset })
+  // Days to walk back from the 1st to reach the start of the first displayed row.
+  const leadingDays = (firstWeekdayIndex - firstDayOfWeek + DAYS_IN_WEEK) % DAYS_IN_WEEK
+  const gridStart = firstOfMonth.subtract({ days: leadingDays })
 
   const weeks: Temporal.PlainDate[][] = []
   let current = gridStart
 
-  for (let week = 0; week < 6; week++) {
+  for (let week = 0; week < WEEKS_IN_MONTH_GRID; week++) {
     const row: Temporal.PlainDate[] = []
-    for (let day = 0; day < 7; day++) {
+    for (let dayOfWeek = 0; dayOfWeek < DAYS_IN_WEEK; dayOfWeek++) {
       row.push(current)
       current = current.add({ days: 1 })
     }

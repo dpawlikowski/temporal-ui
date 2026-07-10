@@ -1,10 +1,13 @@
-import { useState, useCallback, useMemo } from 'react'
+import { useState, useCallback } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
-import { buildWeekGrid, isSameDay, isDateDisabled } from '../utils/calendar'
-import { useCalendarKeyboard } from './useCalendarKeyboard'
+import { isSameDay, isDateDisabled } from '../utils/calendar'
+import { MIDNIGHT } from '../utils/time'
+import { useCalendarBase } from './useCalendarBase'
 import type { UseDateTimePickerOptions, UseDateTimePickerReturn } from '../types'
 
 export type { UseDateTimePickerOptions, UseDateTimePickerReturn }
+
+const DEFAULT_MINUTE_STEP = 1
 
 export function useDateTimePicker(options: UseDateTimePickerOptions = {}): UseDateTimePickerReturn {
   const {
@@ -14,147 +17,92 @@ export function useDateTimePicker(options: UseDateTimePickerOptions = {}): UseDa
     min,
     max,
     disabled,
-    locale = 'en-US',
+    locale,
     weekStartsOn,
     now,
-    minuteStep = 1,
+    minuteStep = DEFAULT_MINUTE_STEP,
   } = options
 
-  const today = now ?? Temporal.Now.plainDateISO()
   const isControlled = value !== undefined
-
   const [internalSelected, setInternalSelected] = useState<Temporal.PlainDateTime | null>(
     defaultValue ?? null,
   )
   const selected = isControlled ? (value ?? null) : internalSelected
 
-  const initialMonth = useMemo(
-    () => (selected?.toPlainDate() ?? today).toPlainYearMonth(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  )
-  const [month, setMonth] = useState<Temporal.PlainYearMonth>(initialMonth)
-  const [focused, setFocusedState] = useState<Temporal.PlainDate>(selected?.toPlainDate() ?? today)
-
-  const weeks = useMemo(
-    () => buildWeekGrid(month, locale, weekStartsOn),
-    [month, locale, weekStartsOn],
-  )
-
   const update = useCallback(
-    (dt: Temporal.PlainDateTime) => {
-      if (!isControlled) setInternalSelected(dt)
-      onChange?.(dt)
+    (dateTime: Temporal.PlainDateTime) => {
+      if (!isControlled) setInternalSelected(dateTime)
+      onChange?.(dateTime)
     },
     [isControlled, onChange],
   )
 
-  const select = useCallback((dt: Temporal.PlainDateTime) => update(dt), [update])
+  const select = useCallback((dateTime: Temporal.PlainDateTime) => update(dateTime), [update])
 
   const selectDate = useCallback(
     (date: Temporal.PlainDate) => {
       if (isDateDisabled(date, disabled, min, max)) return
-      const time = selected
-        ? selected.toPlainTime()
-        : Temporal.PlainTime.from({ hour: 0, minute: 0 })
+      // Keep the already-chosen time of day; default to midnight on first pick.
+      const time = selected ? selected.toPlainTime() : MIDNIGHT
       update(date.toPlainDateTime(time))
     },
     [selected, disabled, min, max, update],
   )
 
-  const setHour = useCallback(
-    (hour: number) => {
-      const base = selected ?? today.toPlainDateTime(Temporal.PlainTime.from({ hour: 0, minute: 0 }))
-      update(base.with({ hour }))
-    },
-    [selected, today, update],
-  )
-
-  const setMinute = useCallback(
-    (minute: number) => {
-      const snapped = Math.round(minute / minuteStep) * minuteStep
-      const base = selected ?? today.toPlainDateTime(Temporal.PlainTime.from({ hour: 0, minute: 0 }))
-      update(base.with({ minute: snapped }))
-    },
-    [selected, today, minuteStep, update],
-  )
-
-  const setSecond = useCallback(
-    (second: number) => {
-      const base = selected ?? today.toPlainDateTime(Temporal.PlainTime.from({ hour: 0, minute: 0 }))
-      update(base.with({ second }))
-    },
-    [selected, today, update],
-  )
-
-  const handleFocusChange = useCallback((date: Temporal.PlainDate) => {
-    setFocusedState(date)
-    const ym = date.toPlainYearMonth()
-    setMonth((m) => (Temporal.PlainYearMonth.compare(ym, m) !== 0 ? ym : m))
-  }, [])
-
-  const keyboard = useCalendarKeyboard({
-    focused,
-    onFocusChange: handleFocusChange,
+  const calendar = useCalendarBase({
+    seedDate: selected?.toPlainDate() ?? now ?? Temporal.Now.plainDateISO(),
     onSelect: selectDate,
     min,
     max,
     disabled,
     locale,
+    weekStartsOn,
+    now,
   })
 
-  const isFocused = useCallback(
-    (date: Temporal.PlainDate) => isSameDay(date, focused),
-    [focused],
+  /** Applies a partial time change to the current date-time, seeding from today at midnight. */
+  const applyTimeField = useCallback(
+    (fields: Temporal.PlainDateTimeLike) => {
+      const base = selected ?? calendar.today.toPlainDateTime(MIDNIGHT)
+      update(base.with(fields))
+    },
+    [selected, calendar.today, update],
   )
 
-  const goToMonth = useCallback((m: Temporal.PlainYearMonth) => setMonth(m), [])
-  const goToPrevMonth = useCallback(() => setMonth((m) => m.subtract({ months: 1 })), [])
-  const goToNextMonth = useCallback(() => setMonth((m) => m.add({ months: 1 })), [])
+  const setHour = useCallback((hour: number) => applyTimeField({ hour }), [applyTimeField])
+  const setSecond = useCallback((second: number) => applyTimeField({ second }), [applyTimeField])
+  const setMinute = useCallback(
+    (minute: number) => applyTimeField({ minute: Math.round(minute / minuteStep) * minuteStep }),
+    [applyTimeField, minuteStep],
+  )
 
   const isSelected = useCallback(
-    (date: Temporal.PlainDate) =>
-      !!selected && isSameDay(date, selected.toPlainDate()),
+    (date: Temporal.PlainDate) => !!selected && isSameDay(date, selected.toPlainDate()),
     [selected],
   )
 
-  const isToday = useCallback(
-    (date: Temporal.PlainDate) => isSameDay(date, today),
-    [today],
-  )
-
-  const isOutsideMonth = useCallback(
-    (date: Temporal.PlainDate) => date.year !== month.year || date.month !== month.month,
-    [month],
-  )
-
-  const isDisabled = useCallback(
-    (date: Temporal.PlainDate) => isDateDisabled(date, disabled, min, max),
-    [disabled, min, max],
-  )
-
   return {
-    weeks,
-    month,
-    goToMonth,
-    goToPrevMonth,
-    goToNextMonth,
+    weeks: calendar.weeks,
+    month: calendar.month,
+    goToMonth: calendar.goToMonth,
+    goToPrevMonth: calendar.goToPrevMonth,
+    goToNextMonth: calendar.goToNextMonth,
     isSelected,
-    isToday,
-    isOutsideMonth,
-    isDisabled,
+    isToday: calendar.isToday,
+    isOutsideMonth: calendar.isOutsideMonth,
+    isDisabled: calendar.isDisabled,
     selectDate,
     setHour,
     setMinute,
     setSecond,
     selected,
     select,
-    focused,
-    setFocused: handleFocusChange,
-    isFocused,
-    getGridProps: keyboard.getGridProps,
-    getDayProps: keyboard.getDayProps,
-    announcement: keyboard.announcement,
-    getLiveRegionProps: keyboard.getLiveRegionProps,
+    focused: calendar.focused,
+    setFocused: calendar.setFocused,
+    isFocused: calendar.isFocused,
+    getGridProps: calendar.getGridProps,
+    getDayProps: calendar.getDayProps,
+    announcement: calendar.announcement,
+    getLiveRegionProps: calendar.getLiveRegionProps,
   }
 }

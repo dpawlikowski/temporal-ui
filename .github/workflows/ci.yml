@@ -32,6 +32,11 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      # The Storybook Vitest project runs its stories in a real browser, so the
+      # Playwright chromium binary must be present before the test step.
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Test
         run: pnpm test:run
 

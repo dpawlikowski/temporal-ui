@@ -11,6 +11,8 @@ export { ensureTemporal } from './polyfill'
 export { daysBetween, clampDate } from './utils/duration'
 export { getAllTimeZones, getUTCOffset, formatTimeZoneLabel } from './utils/timezones'
 export { buildWeekGrid, getFirstDayOfWeek, isSameDay, isBefore, isAfter, isDateDisabled } from './utils/calendar'
+export { MIDNIGHT, buildHourOptions, buildMinuteOptions } from './utils/time'
+export type { HourCycle } from './utils/time'
 
 export type {
   UseDatePickerOptions,
