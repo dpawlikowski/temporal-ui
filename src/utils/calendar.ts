@@ -35,6 +35,33 @@ function sundayFirstToMondayFirst(weekStartsOn: number): MondayFirstWeekday {
 }
 
 /**
+ * Resolves the Monday-first index (0=Mon…6=Sun) on which the displayed week
+ * begins. An explicit `weekStartsOn` (Sunday-first, matching the public option)
+ * wins; otherwise the locale's own first day of week is used.
+ *
+ * This is the single source of truth shared by the grid layout and the keyboard
+ * Home/End handlers, so both always agree on where a week starts.
+ */
+export function resolveWeekStart(locale = 'iso8601', weekStartsOn?: number): MondayFirstWeekday {
+  return weekStartsOn !== undefined ? sundayFirstToMondayFirst(weekStartsOn) : getFirstDayOfWeek(locale)
+}
+
+/**
+ * How many days `date` sits *after* the start of its displayed week (0…6).
+ *
+ * `0` means `date` is the first cell of its row; {@link DAYS_IN_WEEK}`- 1` means
+ * it is the last. Used to move focus to the start (Home) or end (End) of the week.
+ */
+export function dayOfWeekIndex(
+  date: Temporal.PlainDate,
+  locale = 'iso8601',
+  weekStartsOn?: number,
+): number {
+  const weekStart = resolveWeekStart(locale, weekStartsOn)
+  return (isoToMondayFirst(date.dayOfWeek) - weekStart + DAYS_IN_WEEK) % DAYS_IN_WEEK
+}
+
+/**
  * Builds a {@link WEEKS_IN_MONTH_GRID}-row × {@link DAYS_IN_WEEK}-col calendar grid
  * for the given year-month. Days outside the month fill the edges so the grid is
  * always a complete, fixed-size rectangle.
@@ -44,8 +71,7 @@ export function buildWeekGrid(
   locale = 'iso8601',
   weekStartsOn?: number,
 ): Temporal.PlainDate[][] {
-  const firstDayOfWeek =
-    weekStartsOn !== undefined ? sundayFirstToMondayFirst(weekStartsOn) : getFirstDayOfWeek(locale)
+  const firstDayOfWeek = resolveWeekStart(locale, weekStartsOn)
   const firstOfMonth = month.toPlainDate({ day: 1 })
   const firstWeekdayIndex = isoToMondayFirst(firstOfMonth.dayOfWeek)
 

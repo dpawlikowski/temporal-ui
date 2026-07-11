@@ -90,6 +90,7 @@ export function useCalendarBase(options: CalendarBaseOptions): CalendarBase {
     max,
     disabled,
     locale,
+    weekStartsOn,
   })
 
   const goToMonth = useCallback((target: Temporal.PlainYearMonth) => setMonth(target), [])

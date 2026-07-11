@@ -72,18 +72,40 @@ describe('useCalendarKeyboard', () => {
     expect(onFocusChange).toHaveBeenCalledWith(d('2023-03-15'))
   })
 
-  it('Home moves to start of week (Monday)', () => {
-    // 2024-03-15 is a Friday (dayOfWeek=5), so Home → 2024-03-11 (Monday)
+  it('Home moves to the first cell of the week (Sunday for the default en-US locale)', () => {
+    // Default locale en-US starts weeks on Sunday, matching buildWeekGrid.
+    // 2024-03-15 is Friday → Home lands on Sunday 2024-03-10, the row's first cell.
     const { fire, onFocusChange } = setup(d('2024-03-15'))
+    fire('Home')
+    expect(onFocusChange).toHaveBeenCalledWith(d('2024-03-10'))
+  })
+
+  it('End moves to the last cell of the week (Saturday for the default en-US locale)', () => {
+    // 2024-03-15 is Friday → End lands on Saturday 2024-03-16, the row's last cell.
+    const { fire, onFocusChange } = setup(d('2024-03-15'))
+    fire('End')
+    expect(onFocusChange).toHaveBeenCalledWith(d('2024-03-16'))
+  })
+
+  it('Home lands on Monday for a Monday-first locale', () => {
+    // en-GB starts weeks on Monday. 2024-03-15 is Friday → Home → Monday 2024-03-11.
+    const { fire, onFocusChange } = setup(d('2024-03-15'), { locale: 'en-GB' })
     fire('Home')
     expect(onFocusChange).toHaveBeenCalledWith(d('2024-03-11'))
   })
 
-  it('End moves to end of week (Sunday)', () => {
-    // 2024-03-15 is Friday (dayOfWeek=5), End → 2024-03-17 (Sunday)
-    const { fire, onFocusChange } = setup(d('2024-03-15'))
+  it('Home honours a Sunday-first weekStartsOn', () => {
+    // weekStartsOn=0 (Sunday). 2024-03-15 is Friday → week start is Sunday 2024-03-10.
+    const { fire, onFocusChange } = setup(d('2024-03-15'), { weekStartsOn: 0 })
+    fire('Home')
+    expect(onFocusChange).toHaveBeenCalledWith(d('2024-03-10'))
+  })
+
+  it('End honours a Sunday-first weekStartsOn', () => {
+    // weekStartsOn=0 (Sunday). 2024-03-15 is Friday → week end is Saturday 2024-03-16.
+    const { fire, onFocusChange } = setup(d('2024-03-15'), { weekStartsOn: 0 })
     fire('End')
-    expect(onFocusChange).toHaveBeenCalledWith(d('2024-03-17'))
+    expect(onFocusChange).toHaveBeenCalledWith(d('2024-03-16'))
   })
 
   it('Enter selects focused date', () => {

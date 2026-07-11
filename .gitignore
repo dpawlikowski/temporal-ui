@@ -6,3 +6,6 @@ coverage/
 *.log
 debug-storybook.log
 .DS_Store
+
+# Local Claude Code agent state
+.claude/

@@ -1,9 +1,9 @@
 import type React from 'react'
 import { useCallback } from 'react'
 import { Temporal } from '@js-temporal/polyfill'
-import { isDateDisabled } from '../utils/calendar'
+import { dayOfWeekIndex, isDateDisabled } from '../utils/calendar'
 import { clampDate } from '../utils/duration'
-import { ISO_WEEKDAY } from '../utils/constants'
+import { DAYS_IN_WEEK } from '../utils/constants'
 import type { CalendarPropGetters } from '../types'
 
 const DEFAULT_LOCALE = 'en-US'
@@ -21,6 +21,11 @@ export interface CalendarKeyboardOptions {
   disabled?: Temporal.PlainDate[] | ((date: Temporal.PlainDate) => boolean)
   /** Locale used for the grid's aria-label, default 'en-US' */
   locale?: string
+  /**
+   * First day of the week (Sunday-first: 0=Sun…6=Sat). Must match the grid's
+   * own `weekStartsOn` so Home/End land on the visible first/last cell of the row.
+   */
+  weekStartsOn?: number
 }
 
 export interface CalendarKeyboardReturn extends CalendarPropGetters {
@@ -35,7 +40,7 @@ function dateId(date: Temporal.PlainDate): string {
 }
 
 export function useCalendarKeyboard(opts: CalendarKeyboardOptions): CalendarKeyboardReturn {
-  const { focused, onFocusChange, onSelect, onEscape, min, max, disabled, locale = DEFAULT_LOCALE } = opts
+  const { focused, onFocusChange, onSelect, onEscape, min, max, disabled, locale = DEFAULT_LOCALE, weekStartsOn } = opts
 
   // Moves focus by `delta`, clamped to min/max. Individually-disabled dates
   // (via the `disabled` predicate/array) stay keyboard-focusable — only
@@ -77,16 +82,20 @@ export function useCalendarKeyboard(opts: CalendarKeyboardOptions): CalendarKeyb
           e.preventDefault()
           move(e.shiftKey ? { years: -1 } : { months: -1 })
           break
-        case 'Home':
+        case 'Home': {
           e.preventDefault()
-          // Move to the first day (Monday) of the focused week.
-          move({ days: -(focused.dayOfWeek - ISO_WEEKDAY.monday) })
+          // Move to the first cell of the focused week, honouring weekStartsOn.
+          const offset = dayOfWeekIndex(focused, locale, weekStartsOn)
+          move({ days: -offset })
           break
-        case 'End':
+        }
+        case 'End': {
           e.preventDefault()
-          // Move to the last day (Sunday) of the focused week.
-          move({ days: ISO_WEEKDAY.sunday - focused.dayOfWeek })
+          // Move to the last cell of the focused week, honouring weekStartsOn.
+          const offset = dayOfWeekIndex(focused, locale, weekStartsOn)
+          move({ days: DAYS_IN_WEEK - 1 - offset })
           break
+        }
         case 'Enter':
         case ' ':
           e.preventDefault()
@@ -100,7 +109,7 @@ export function useCalendarKeyboard(opts: CalendarKeyboardOptions): CalendarKeyb
           break
       }
     },
-    [focused, move, onSelect, onEscape, disabled, min, max],
+    [focused, move, onSelect, onEscape, disabled, min, max, locale, weekStartsOn],
   )
 
   const getGridProps = useCallback(
